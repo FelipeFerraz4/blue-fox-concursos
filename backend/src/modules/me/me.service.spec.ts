@@ -12,26 +12,46 @@ describe('formatUserCode', () => {
 });
 
 describe('MeService', () => {
+  const token = {
+    sub: 'abc',
+    name: 'Felipe Ferraz',
+    email: 'f@example.com',
+    preferred_username: 'felipe',
+    roles: ['ROLE_QUIZ_ADMIN', 'QUIZ_ADMIN', 'ROLE_FINANCE_USER', 'ROLE_USER'],
+  };
+  const stored = { id: 'p1', codeNumber: 1, displayName: 'Felipe Ferraz', createdAt: new Date('2026-12-07T12:00:00Z') };
+
+  function setup(existing: typeof stored | null) {
+    const userProfile = {
+      findUnique: vi.fn().mockResolvedValue(existing),
+      create: vi.fn().mockResolvedValue(stored),
+      update: vi.fn().mockResolvedValue(stored),
+    };
+    return { userProfile, service: new MeService({ userProfile } as never) };
+  }
+
   it('cria o perfil no primeiro acesso e devolve só os papéis do app', async () => {
-    const upsert = vi.fn().mockResolvedValue({
-      codeNumber: 1,
-      displayName: 'Felipe Ferraz',
-      createdAt: new Date('2026-12-07T12:00:00Z'),
+    const { service, userProfile } = setup(null);
+    const me = await service.me(token);
+    expect(userProfile.create).toHaveBeenCalledWith({
+      data: { keycloakId: 'abc', displayName: 'Felipe Ferraz', lastSeenAt: expect.any(Date) as Date },
     });
-    const service = new MeService({ userProfile: { upsert } } as never);
-
-    const me = await service.me({
-      sub: 'abc',
-      name: 'Felipe Ferraz',
-      email: 'f@example.com',
-      preferred_username: 'felipe',
-      roles: ['ROLE_QUIZ_ADMIN', 'QUIZ_ADMIN', 'ROLE_FINANCE_USER', 'ROLE_USER'],
-    });
-
-    expect(upsert).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { keycloakId: 'abc' }, create: { keycloakId: 'abc', displayName: 'Felipe Ferraz' } }),
-    );
     expect(me.code).toBe('BF-0001');
     expect(me.roles).toEqual(['ROLE_QUIZ_ADMIN']);
+  });
+
+  it('nos acessos seguintes só atualiza o último acesso (não gasta número da sequência)', async () => {
+    const { service, userProfile } = setup(stored);
+    await service.me(token);
+    expect(userProfile.create).not.toHaveBeenCalled();
+    expect(userProfile.update).toHaveBeenCalledWith({ where: { id: 'p1' }, data: { lastSeenAt: expect.any(Date) as Date } });
+  });
+
+  it('corrida no primeiro acesso (P2002): lê o perfil que o outro acesso criou', async () => {
+    const { service, userProfile } = setup(null);
+    userProfile.create.mockRejectedValueOnce(Object.assign(new Error('unique'), { code: 'P2002' }));
+    userProfile.findUnique.mockResolvedValueOnce(null).mockResolvedValueOnce(stored);
+    const me = await service.me(token);
+    expect(me.code).toBe('BF-0001');
   });
 });
