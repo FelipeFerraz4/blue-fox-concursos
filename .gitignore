@@ -1,0 +1,50 @@
+# Dependências
+node_modules/
+.pnp
+.pnp.js
+
+# Angular
+.angular/
+
+# Compilação
+dist/
+dist-ssr/
+*.tsbuildinfo
+
+# Volumes e dados locais
+data/
+data/postgres/
+*.db
+*.db-journal
+
+# Ambientes locais
+.env
+.env.dev
+.env.prod
+.env.local
+.env.*.local
+!.env.example
+!.env.dev.example
+!.env.prod.example
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+*.log
+
+# IDEs e Sistema
+.idea/
+.vscode/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+.DS_Store
+Thumbs.db
+!backend/.env.example
+
+# Prisma Client gerado (prisma generate)
+backend/src/generated/
