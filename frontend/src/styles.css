@@ -374,6 +374,22 @@ dialog.dialog .dialog-actions { display: flex; flex-wrap: wrap-reverse; justify-
   dialog.dialog { max-width: 32rem; margin: auto; border-radius: var(--radius-lg); }
 }
 
+/* Formulário em diálogo (cadastros): coluna única no celular, duas colunas a partir de 640px */
+.form-stack { display: flex; flex-direction: column; gap: 1rem; }
+.form-stack fieldset.field { border: 0; padding: 0; min-width: 0; }
+.form-stack .grid-2 { display: grid; gap: 1rem; }
+.select-row { display: flex; gap: 0.5rem; align-items: stretch; }
+.select-row .input { flex: 1; min-width: 0; }
+.select-row .btn { flex: none; }
+select.input { padding-right: 2rem; }
+textarea.input { min-height: 5.5rem; padding: 0.625rem 0.875rem; resize: vertical; }
+/* Formulário longo: tela cheia no celular */
+dialog.dialog.dialog-full { max-height: 100dvh; height: 100dvh; border-radius: 0; }
+@media (min-width: 640px) {
+  .form-stack .grid-2 { grid-template-columns: 1fr 1fr; }
+  dialog.dialog.dialog-full { height: auto; max-height: 92dvh; max-width: 40rem; border-radius: var(--radius-lg); }
+}
+
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
