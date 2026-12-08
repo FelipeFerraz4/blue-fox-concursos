@@ -29,3 +29,6 @@ export type ManageableRole = (typeof MANAGEABLE_ROLES)[number];
 
 /** Contas que o painel nunca altera (bloquear, trocar papel, senha…): você e outros admins. */
 export const PROTECTED_ROLES: KeycloakRole[] = [KeycloakRole.QUIZ_ADMIN, KeycloakRole.ADMIN];
+
+/** Cadastros (bancas, órgãos, concursos, cargos, provas): editor e admin criam e editam; só o admin arquiva e exclui. */
+export const CATALOG_EDIT_ROLES: KeycloakRole[] = [KeycloakRole.QUIZ_ADMIN, KeycloakRole.QUIZ_EDITOR];
