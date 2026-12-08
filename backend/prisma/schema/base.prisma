@@ -1,0 +1,12 @@
+// Prisma 7: client gerado como TypeScript dentro de src/ (compilado junto com a API, ESM)
+// e conexão pelo driver adapter do Postgres (src/prisma/prisma.service.ts).
+generator client {
+  provider            = "prisma-client"
+  output              = "../../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}

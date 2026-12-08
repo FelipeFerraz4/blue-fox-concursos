@@ -1,0 +1,14 @@
+// Perfil local de quem usa o app. O Keycloak continua sendo a fonte da verdade da conta,
+// da senha e dos papéis; aqui fica só o código legível (BF-0001) e o último acesso.
+// Criado no primeiro GET /api/me (ou pelo painel de usuários, fase 1).
+model UserProfile {
+  id          String   @id @default(uuid())
+  keycloakId  String   @unique // "sub" do token
+  // Número do código BF-0001: vem de uma sequência do Postgres, nunca muda nem é reaproveitado
+  codeNumber  Int      @unique @default(autoincrement())
+  displayName String
+  createdAt   DateTime @default(now())
+  lastSeenAt  DateTime @default(now())
+
+  @@map("user_profiles")
+}
