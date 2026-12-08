@@ -7,8 +7,11 @@ model UserProfile {
   // Número do código BF-0001: vem de uma sequência do Postgres, nunca muda nem é reaproveitado
   codeNumber  Int      @unique @default(autoincrement())
   displayName String
+  // keycloakId do admin que criou a conta pelo painel; null para quem entrou sozinho (primeiro /api/me)
+  createdById String?
   createdAt   DateTime @default(now())
-  lastSeenAt  DateTime @default(now())
+  // Último acesso ao app (GET /api/me); null para conta criada pelo painel que ainda não entrou
+  lastSeenAt  DateTime?
 
   @@map("user_profiles")
 }

@@ -7,9 +7,10 @@ import { JwtAuthGuard } from './modules/auth/jwt-auth.guard.js';
 import { RolesGuard } from './modules/auth/roles.guard.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { MeModule } from './modules/me/me.module.js';
+import { UsersModule } from './modules/users/users.module.js';
 
 @Module({
-  imports: [ConfigModule.forRoot({ isGlobal: true }), PrismaModule, AuthModule, HealthModule, MeModule],
+  imports: [ConfigModule.forRoot({ isGlobal: true }), PrismaModule, AuthModule, HealthModule, MeModule, UsersModule],
   providers: [
     // Tudo fechado por padrão: @Public() libera, @Roles(...) restringe
     { provide: APP_GUARD, useClass: JwtAuthGuard },
