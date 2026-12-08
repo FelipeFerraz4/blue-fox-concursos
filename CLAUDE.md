@@ -1,0 +1,65 @@
+# Blue Fox Concursos
+
+Banco de questões e simulados para concursos (começando por TI), **de uso privado**: só entra quem tem conta criada pelo admin e um papel `ROLE_QUIZ_*` no SSO. O plano completo, em fases, está fora do repo, em `blue-fox/plano-concursos/` (README + `00-fundacao.md` … `08-futuro.md`, formato de importação e kit para os colegas).
+
+## Stack e portas
+
+| Parte | Stack | Dev | Produção |
+| :--- | :--- | :--- | :--- |
+| `frontend/` | Angular 22 (standalone, Signals, zoneless, **sem SSR**), keycloak-js, Vitest, angular-eslint | `ng serve` na **4300** (proxy `/api` → 3002) ou Docker na 4300 | nginx em `concursos.bluefoxglobalgroup.com` |
+| `backend/` | NestJS 12 (**ESM**), Prisma 7 (`prisma.config.ts` + adapter `pg`), Postgres 16, Vitest, ESLint | **3002** (`/api`, Swagger em `/api/docs` com `SWAGGER_ENABLED=true`) | atrás do nginx do front, na mesma origem (`/api`) |
+| banco | Postgres 16 | **5437** na máquina | só na rede privada `concursos-db` |
+
+- **API na mesma origem:** o front chama sempre `/api` (`environment.apiUrl`). No `ng serve`, o `proxy.conf.json` repassa para a 3002; no Docker, o `nginx.conf` do front repassa para o container `blue-fox-concursos-api:3002`. Não há subdomínio `-api` nem CORS em produção.
+- **Keycloak local na 8081** (`KC_PORT` do `blue-fox-iam/.env.dev` nesta máquina), não na 8080. O issuer do token tem de bater com `KEYCLOAK_ISSUER_URI`; no Docker dev o backend alcança o `localhost` da máquina por `extra_hosts: localhost:host-gateway`.
+
+## Autenticação e papéis
+
+- Realm `blue-fox-global-group`. Clients: `blue-fox-concursos-web` / `-web-local` (públicos, PKCE) e `blue-fox-concursos-backend` / `-backend-local` (confidenciais, service account com `manage-users` + `view-users`, usados na fase 1). Cadastro aberto desligado no realm.
+- Papéis: `ROLE_QUIZ_ADMIN`, `ROLE_QUIZ_EDITOR`, `ROLE_QUIZ_USER`. Espelhados em `backend/src/modules/auth/roles.constants.ts` e `frontend/src/app/core/services/auth/roles.constants.ts` (`KeycloakRole`, `QUIZ_ACCESS_ROLES`, `QUIZ_IMPORT_ROLES`). **Nunca strings soltas** em `@Roles(...)` ou `data.roles`.
+- Backend: `JwtAuthGuard` + `RolesGuard` globais (`APP_GUARD`), tudo fechado por padrão; `@Public()` só no `/api/health`. Controller de domínio leva `@Roles(...QUIZ_ACCESS_ROLES)` (ou mais restrito) **na classe**. `ROLE_ADMIN` global **não** dá acesso ao app de propósito.
+- Front: `AuthService` (Signals `isAuthenticated`, `currentUser`, `hasAppAccess`), `authGuard` (sem sessão → login do SSO; sem papel → home com aviso), `authInterceptor` (Bearer + refresh).
+
+## Backend (`backend/`)
+
+- `src/modules/auth/` copiado do Blue Fox Finance (JWKS RS256, normalização de `ROLE_`).
+- `src/modules/health/`: `GET /api/health` público; 503 se o banco cair (healthcheck do compose e do deploy).
+- `src/modules/me/`: `GET /api/me` devolve dados do token, o **código do usuário** (`BF-0001`) e só os papéis deste app. O perfil local (`UserProfile`) é criado no primeiro acesso; o número vem de uma sequência do Postgres (`codeNumber`, autoincrement): nunca muda nem é reaproveitado.
+- Prisma: schema dividido em `prisma/schema/*.prisma` (`base.prisma` + um arquivo por agregado). **Toda mudança de schema exige migration** (`npm run prisma:migrate:dev -- --name <nome>`); o container roda `prisma migrate deploy` ao subir (`docker-entrypoint.sh`). Nunca `db push`.
+- **Node 26 (LTS) e ESM:** `"type": "module"`, `module: nodenext` e `strict`. Import relativo **sempre com `.js`** (`from './me.service.js'`); tipo usado só em assinatura decorada vai com `import type`. Testes em Vitest (`vi.fn`, globals), specs ao lado do código.
+- **Prisma 7:** generator `prisma-client` gera o client em `src/generated/prisma` (fora do git; rode `npx prisma generate` depois do `npm install`) e é importado de `../generated/prisma/client.js`. A URL do banco fica no `prisma.config.ts`, não no schema; o `PrismaService` conecta pelo `PrismaPg` (`@prisma/adapter-pg`).
+- Swagger, mensagens de API e commits em inglês; comentários e docs em PT-BR.
+- **Dependências sem alerta `high`:** o CI roda `npm audit --audit-level=high`. O `package.json` tem `overrides` de `effect` (^3.22.6): o `@prisma/config` 7.10.1 ainda traz a 3.20, com alerta alto; remova quando o Prisma atualizar. O npm 11 bloqueia scripts de instalação: `allowScripts` libera só `prisma` e `@prisma/engines` (baixa o schema engine).
+- ESLint com checagem de tipos (`eslint.config.mjs`): sem `any`, sem promise solta. Tipar o que vem de fora (ex.: `KeycloakTokenPayload` no `jwt.strategy.ts`) em vez de desligar regra.
+
+## Frontend (`frontend/`)
+
+- Core-Feature-Shared: `core/` (serviços singleton: `auth`, `me`, `theme`, `accessibility`; `guards/`; `interceptors/`; `utils/`), `features/pages/` (`home`, `inicio`), `shared/components/` (`general/a11y-toolbar`, `layout/app-shell`) e `shared/model/types/`. Componentes em `.ts/.html/.css`.
+- **Mobile first:** CSS base para ~360px e media queries com `min-width` (640px, 960px). Alvos de toque ≥ 44px (`--touch`). A área logada (`AppShell`) tem barra superior navy, **navegação inferior no celular e lateral a partir de 960px**. Item de menu novo = entrada em `shared/components/layout/app-shell/nav-items.ts` com os `roles` de quem o vê.
+- **Home (`/`)**: só logo, nome e **Entrar**; logado com acesso vai direto para `/inicio`; logado no SSO sem papel do app vê o aviso para pedir acesso. Rota interna nova = filha da rota do `AppShell` em `app.routes.ts` (herda o `authGuard`).
+- **Site fora dos buscadores:** `<meta name="robots" content="noindex, nofollow">`, `robots.txt` com `Disallow: /`, `X-Robots-Tag` em todas as respostas do nginx, sem sitemap.
+- **Tema e acessibilidade** (skills `bluefox-theming` e `bluefox-accessibility`, implementação copiada do Finance): tokens em `styles.css` (`--bg-page`, `--surface*`, `--text*`, `--link`, `--border*`, status). **Fundo, texto e borda só com tokens.** A home e a barra superior são navy nos dois temas (cores fixas de propósito). Layout em `rem` (A-/A+). A barra flutuante sobe acima da navegação inferior (`html.has-bottom-nav`).
+
+## Comandos
+
+```bash
+# Tudo no Docker (front 4300, API 3002, banco 5437)
+cp .env.dev.example .env.dev
+docker compose -f docker-compose.yml -f docker-compose.dev.yml --env-file .env.dev up -d --build
+
+# Ou só o banco no Docker e os apps com npm
+docker compose -f docker-compose.yml -f docker-compose.dev.yml --env-file .env.dev up -d postgres
+cd backend && cp .env.example .env && npm install && npx prisma migrate deploy && npm run start:dev
+cd frontend && npm install && npm start
+
+# Lint, testes e build (o mesmo que o CI roda)
+cd backend && npm run lint && npm run typecheck && npm test && npm run build
+cd frontend && npm run lint && npm test && npm run build
+```
+
+## Deploy (GitHub Actions)
+
+- `.github/workflows/quality-gate.yml`, mesmo padrão do Finance: o **Quality Gate** roda em todo push na `develop` e em PR para a `main` (npm ci, `npm audit --audit-level=high`, Prisma generate + migrate deploy num Postgres de serviço + `migrate diff --exit-code`, lint, typecheck, testes e build dos dois lados, `docker build` das duas imagens) → merge na `main` faz o **deploy via SSH** em `~/apps/blue-fox/blue-fox-concursos`: gera as imagens antes de trocar os containers (sem `down`, o site só cai no instante da troca) e espera os dois ficarem `healthy`. Deploy na `main` nunca é cancelado por push novo.
+- Secrets do repo: `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY` (opcionais `VPS_PORT`, `VPS_APP_PATH`). O `.env.prod` real fica só na VPS.
+- Node do CI = Node dos Dockerfiles: **26 (LTS), com npm 11**, o mesmo npm do desenvolvimento; o lockfile sai do `npm install` normal (diferente dos outros repos do ecossistema, que ainda usam Node 22 / npm 10).
+- Proxy da VPS: `infra-vps/nginx/conf.d/concursos.bluefoxglobalgroup.com.conf` → `blue-fox-concursos:80` (o front já repassa `/api`).
