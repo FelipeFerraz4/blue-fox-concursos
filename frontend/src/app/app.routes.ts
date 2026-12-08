@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
-import { QUIZ_ACCESS_ROLES } from './core/services/auth/roles.constants';
+import { KeycloakRole, QUIZ_ACCESS_ROLES } from './core/services/auth/roles.constants';
 import { HomePage } from './features/pages/home/home';
 
 export const routes: Routes = [
@@ -18,6 +18,14 @@ export const routes: Routes = [
         path: 'inicio',
         title: 'Início · Blue Fox Concursos',
         loadComponent: () => import('./features/pages/inicio/inicio').then((m) => m.InicioPage),
+      },
+      {
+        // Só o admin do app (a rota repete o guard com o papel próprio; o backend também recusa)
+        path: 'admin/usuarios',
+        title: 'Usuários · Blue Fox Concursos',
+        canActivate: [authGuard],
+        data: { roles: [KeycloakRole.QUIZ_ADMIN] },
+        loadComponent: () => import('./features/pages/admin/usuarios/usuarios').then((m) => m.AdminUsuariosPage),
       },
     ],
   },

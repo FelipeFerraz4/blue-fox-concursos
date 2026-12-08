@@ -1,10 +1,10 @@
-import { QUIZ_ACCESS_ROLES } from '../../../../core/services/auth/roles.constants';
+import { KeycloakRole, QUIZ_ACCESS_ROLES } from '../../../../core/services/auth/roles.constants';
 
 export interface NavItem {
   label: string;
   path: string;
   /** Nome do ícone em ICONS (app-shell.html). */
-  icon: 'home';
+  icon: 'home' | 'users';
   /** Só aparece para quem tem um destes papéis. */
   roles: readonly string[];
 }
@@ -13,4 +13,7 @@ export interface NavItem {
  * Menu da área logada, filtrado pelo papel. Cada fase acrescenta o seu item aqui
  * (ex.: Simulados para todos, Importar para QUIZ_IMPORT_ROLES, Usuários para QUIZ_ADMIN).
  */
-export const NAV_ITEMS: NavItem[] = [{ label: 'Início', path: '/inicio', icon: 'home', roles: QUIZ_ACCESS_ROLES }];
+export const NAV_ITEMS: NavItem[] = [
+  { label: 'Início', path: '/inicio', icon: 'home', roles: QUIZ_ACCESS_ROLES },
+  { label: 'Usuários', path: '/admin/usuarios', icon: 'users', roles: [KeycloakRole.QUIZ_ADMIN] },
+];

@@ -1,0 +1,228 @@
+<header class="page-head">
+  <div>
+    <h1>Usuários</h1>
+    <p class="muted">Crie contas para quem vai usar o app. Login e senha ficam no SSO Blue Fox.</p>
+  </div>
+  <button type="button" class="btn btn-primary" (click)="openCreate()" [disabled]="!configured() || loading()">
+    <svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><path d="M12 5v14M5 12h14" /></svg>
+    Novo usuário
+  </button>
+</header>
+
+<div class="notice-area" aria-live="polite">
+  @if (notice(); as n) {
+    <p class="alert" [class.alert-success]="n.kind === 'success'" [class.alert-danger]="n.kind === 'error'" [attr.role]="n.kind === 'error' ? 'alert' : null">
+      {{ n.text }}
+    </p>
+  }
+</div>
+
+@if (!configured()) {
+  <p class="alert alert-warning" role="status">
+    O painel não está configurado no servidor (falta <code>KEYCLOAK_ADMIN_CLIENT_SECRET</code>). A lista mostra só os perfis; criar e alterar contas fica desligado.
+  </p>
+}
+
+@if (loading()) {
+  <p class="muted" role="status">Carregando usuários…</p>
+} @else if (loadError()) {
+  <div class="alert alert-danger" role="alert">
+    Não foi possível carregar os usuários.
+    <button type="button" class="btn btn-ghost btn-sm" (click)="load()">Tentar de novo</button>
+  </div>
+} @else {
+  <p class="summary muted">{{ users().length }} {{ users().length === 1 ? 'pessoa' : 'pessoas' }} · {{ activeCount() }} com acesso ativo</p>
+
+  <ul class="users" aria-label="Usuários do app">
+    @for (u of users(); track u.id) {
+      <li class="card user" [class.inactive]="!u.hasAccess || !u.enabled" [attr.aria-busy]="busyId() === u.id">
+        <div class="identity">
+          <span class="code">{{ u.code }}</span>
+          <div class="names">
+            <span class="name">
+              {{ u.displayName }}
+              @if (u.isSelf) { <span class="you">(você)</span> }
+            </span>
+            <span class="email">{{ u.email ?? '—' }}</span>
+          </div>
+        </div>
+
+        <div class="badges">
+          @if (!u.inSso) {
+            <span class="badge badge-danger">Conta apagada do SSO</span>
+          } @else {
+            <span class="badge" [class.badge-brand]="u.hasAccess">{{ roleName(u.role) }}</span>
+            @if (!u.enabled) {
+              <span class="badge badge-danger">Bloqueado</span>
+            } @else if (u.passwordChangePending) {
+              <span class="badge badge-warning" title="Ainda não trocou a senha temporária">Senha temporária</span>
+            } @else if (u.hasAccess) {
+              <span class="badge badge-success">Ativo</span>
+            }
+          }
+        </div>
+
+        <p class="last-seen">
+          <span class="label">Último acesso</span>
+          @if (u.lastSeenAt) {
+            <time [attr.datetime]="u.lastSeenAt">{{ u.lastSeenAt | date: 'dd/MM/yyyy HH:mm' }}</time>
+          } @else {
+            <span class="muted">nunca entrou</span>
+          }
+        </p>
+
+        <div class="actions">
+          @if (u.protected) {
+            <span class="muted small">Admin: alterações só no console do Keycloak</span>
+          } @else if (!u.inSso || !configured()) {
+            <span class="muted small">Sem ações</span>
+          } @else if (!u.hasAccess) {
+            <button type="button" class="btn btn-ghost btn-sm" (click)="openRestore(u)" [disabled]="busyId() === u.id">
+              Devolver acesso
+            </button>
+          } @else {
+            <button type="button" class="btn btn-ghost btn-sm" (click)="openEdit(u)" [disabled]="busyId() === u.id">
+              Editar<span class="sr-only"> {{ u.displayName }}</span>
+            </button>
+            <button type="button" class="btn btn-ghost btn-sm" (click)="resetPassword(u)" [disabled]="busyId() === u.id">
+              Nova senha<span class="sr-only"> para {{ u.displayName }}</span>
+            </button>
+            <button type="button" class="btn btn-ghost btn-sm" (click)="toggleBlock(u)" [disabled]="busyId() === u.id">
+              {{ u.enabled ? 'Bloquear' : 'Desbloquear' }}<span class="sr-only"> {{ u.displayName }}</span>
+            </button>
+            <button type="button" class="btn btn-ghost btn-sm danger-text" (click)="removeAccess(u)" [disabled]="busyId() === u.id">
+              Remover acesso<span class="sr-only"> de {{ u.displayName }}</span>
+            </button>
+          }
+        </div>
+      </li>
+    } @empty {
+      <li class="card empty">Ninguém por aqui ainda. Crie o primeiro usuário.</li>
+    }
+  </ul>
+}
+
+<!-- Criar / editar / devolver acesso -->
+<dialog #formDialog class="dialog" aria-labelledby="form-title">
+  <form [formGroup]="form" (ngSubmit)="submitForm()" novalidate>
+    <h2 id="form-title">
+      @switch (formMode()) {
+        @case ('create') { Novo usuário }
+        @case ('edit') { Editar {{ formTarget()?.code }} }
+        @case ('restore') { Devolver acesso a {{ formTarget()?.displayName }} }
+      }
+    </h2>
+
+    @if (formMode() !== 'restore') {
+      <div class="grid-2">
+        <div class="field">
+          <label for="firstName">Nome</label>
+          <input id="firstName" class="input" formControlName="firstName" autocomplete="off" [attr.aria-invalid]="invalid('firstName')" aria-describedby="firstName-error" />
+          @if (invalid('firstName')) { <span id="firstName-error" class="field-error">Informe o nome (até 60 caracteres).</span> }
+        </div>
+        <div class="field">
+          <label for="lastName">Sobrenome <span class="hint">(opcional)</span></label>
+          <input id="lastName" class="input" formControlName="lastName" autocomplete="off" [attr.aria-invalid]="invalid('lastName')" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="email">E-mail</label>
+        <input id="email" class="input" type="email" formControlName="email" autocomplete="off" inputmode="email" [attr.aria-invalid]="invalid('email')" aria-describedby="email-hint email-error" />
+        <span id="email-hint" class="hint">
+          {{ formMode() === 'create' ? 'É o usuário de login no SSO.' : 'O e-mail é o usuário do SSO e não muda por aqui.' }}
+        </span>
+        @if (invalid('email')) { <span id="email-error" class="field-error">Informe um e-mail válido.</span> }
+      </div>
+    }
+
+    <fieldset class="field">
+      <legend>Papel</legend>
+      <div class="choices">
+        @for (r of roles; track r) {
+          <label>
+            <input type="radio" formControlName="role" [value]="r" />
+            {{ roleName(r) }}
+          </label>
+        }
+      </div>
+      <span class="hint">{{ roleHints[form.controls.role.value] }}</span>
+    </fieldset>
+
+    @if (ssoExists()) {
+      <div class="alert alert-warning" role="alert">
+        <p>Já existe uma conta no SSO com <strong>{{ form.getRawValue().email }}</strong> (a pessoa pode usar outro app Blue Fox).</p>
+        <p>Dar acesso a ela como <strong>{{ roleName(form.controls.role.value) }}</strong>? Ela entra com a senha que já tem.</p>
+        <div class="dialog-actions">
+          <button type="button" class="btn btn-primary btn-sm" (click)="grantExisting()" [disabled]="saving()">Dar acesso à conta existente</button>
+        </div>
+      </div>
+    }
+
+    @if (formError(); as e) {
+      <p class="alert alert-danger" role="alert">{{ e }}</p>
+    }
+
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-ghost" (click)="closeForm()">Cancelar</button>
+      @if (!ssoExists()) {
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">
+          @switch (formMode()) {
+            @case ('create') { {{ saving() ? 'Criando…' : 'Criar e gerar senha' }} }
+            @case ('edit') { {{ saving() ? 'Salvando…' : 'Salvar' }} }
+            @case ('restore') { {{ saving() ? 'Salvando…' : 'Devolver acesso' }} }
+          }
+        </button>
+      }
+    </div>
+  </form>
+</dialog>
+
+<!-- Senha temporária: aparece uma vez -->
+<dialog #passwordDialog class="dialog" aria-labelledby="password-title" (close)="passwordInfo.set(null)">
+  @if (passwordInfo(); as info) {
+    <h2 id="password-title">{{ info.reason === 'created' ? 'Conta criada' : 'Nova senha gerada' }}</h2>
+    <p>
+      Repasse a senha temporária para <strong>{{ info.user.displayName }}</strong> ({{ info.user.code }}).
+      <strong>Ela só aparece agora.</strong>
+    </p>
+
+    <div class="password-box">
+      <span class="label">Usuário</span>
+      <span class="value">{{ info.user.email }}</span>
+      <span class="label">Senha temporária</span>
+      <span class="value password" translate="no">{{ info.temporaryPassword }}</span>
+    </div>
+
+    <p class="muted small">No primeiro acesso em {{ loginUrl }}, o SSO pede para a pessoa criar a própria senha.</p>
+
+    <p class="sr-only" aria-live="polite">
+      @if (copied() === 'password') { Senha copiada. }
+      @if (copied() === 'message') { Mensagem copiada. }
+    </p>
+
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-ghost" (click)="copy('message')">
+        {{ copied() === 'message' ? 'Mensagem copiada ✓' : 'Copiar mensagem pronta' }}
+      </button>
+      <button type="button" class="btn btn-ghost" (click)="copy('password')">
+        {{ copied() === 'password' ? 'Senha copiada ✓' : 'Copiar senha' }}
+      </button>
+      <button type="button" class="btn btn-primary" (click)="closePassword()">Pronto</button>
+    </div>
+  }
+</dialog>
+
+<!-- Confirmação -->
+<dialog #confirmDialog class="dialog" aria-labelledby="confirm-title" (close)="onConfirmClosed()">
+  @if (confirmConfig(); as c) {
+    <h2 id="confirm-title">{{ c.title }}</h2>
+    <p>{{ c.message }}</p>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-ghost" (click)="answerConfirm(false)">Cancelar</button>
+      <button type="button" class="btn" [class.btn-danger]="c.danger" [class.btn-primary]="!c.danger" (click)="answerConfirm(true)">
+        {{ c.confirmLabel }}
+      </button>
+    </div>
+  }
+</dialog>

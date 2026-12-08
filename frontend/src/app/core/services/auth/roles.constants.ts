@@ -27,3 +27,18 @@ export function roleLabel(roles: readonly string[]): string {
   if (roles.includes(KeycloakRole.QUIZ_USER)) return 'Usuário';
   return 'Sem acesso';
 }
+
+/** Papéis que o painel de usuários atribui (o admin do app só se define no console do Keycloak). */
+export const MANAGEABLE_ROLES = [KeycloakRole.QUIZ_USER, KeycloakRole.QUIZ_EDITOR] as const;
+export type ManageableRole = (typeof MANAGEABLE_ROLES)[number];
+
+/** Nome de um papel só. */
+export function roleName(role: string | null): string {
+  return role ? roleLabel([role]) : 'Sem acesso';
+}
+
+/** O que cada papel do painel pode fazer (texto de ajuda do formulário). */
+export const ROLE_HINTS: Record<ManageableRole, string> = {
+  [KeycloakRole.QUIZ_USER]: 'Faz simulados e vê o banco de questões.',
+  [KeycloakRole.QUIZ_EDITOR]: 'Também importa provas (o lote vai para a sua aprovação).',
+};

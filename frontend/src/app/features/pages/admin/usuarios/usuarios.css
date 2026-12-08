@@ -1,0 +1,103 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+h1 { font-size: 1.5rem; }
+.muted { color: var(--text-muted); }
+.small { font-size: 0.8125rem; }
+.icon { width: 1.125rem; height: 1.125rem; fill: none; stroke: currentColor; stroke-width: 2.25; stroke-linecap: round; }
+
+.page-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.page-head .btn { align-self: stretch; }
+
+.notice-area:empty { display: none; }
+.summary { font-size: 0.875rem; }
+
+/* Lista: cartões no celular, linhas em grade a partir de 960px */
+.users {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.user {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+}
+.user.inactive { background: var(--surface-2); }
+.user[aria-busy="true"] { opacity: 0.6; }
+
+.identity { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
+.code {
+  flex: none;
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-brand);
+  color: var(--link);
+  font: 700 0.875rem var(--font-headers);
+  letter-spacing: 0.02em;
+}
+.names { display: flex; flex-direction: column; min-width: 0; }
+.name { color: var(--text-strong); font-weight: 600; overflow-wrap: anywhere; }
+.you { color: var(--text-muted); font-weight: 400; }
+.email { color: var(--text-muted); font-size: 0.875rem; overflow-wrap: anywhere; }
+
+.badges { display: flex; flex-wrap: wrap; gap: 0.375rem; align-items: center; }
+
+.last-seen { display: flex; gap: 0.5rem; align-items: baseline; font-size: 0.875rem; color: var(--text); }
+.last-seen .label { color: var(--text-muted); font-size: 0.8125rem; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.danger-text { color: var(--danger-text); }
+
+.empty { color: var(--text-muted); text-align: center; }
+
+/* Formulário */
+form { display: flex; flex-direction: column; gap: 1rem; }
+.grid-2 { display: grid; gap: 1rem; }
+fieldset.field { border: 0; padding: 0; min-width: 0; }
+.alert p + p { margin-top: 0.5rem; }
+
+/* Senha temporária */
+.password-box {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.375rem 1rem;
+  margin: 1rem 0;
+  padding: 1rem;
+  border: 1px dashed var(--border-brand);
+  border-radius: var(--radius-md);
+  background: var(--surface-brand);
+}
+.password-box .label { color: var(--text-muted); font-size: 0.8125rem; align-self: center; }
+.password-box .value { color: var(--text-strong); font-weight: 600; overflow-wrap: anywhere; }
+.password-box .password {
+  font: 700 1.25rem ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  letter-spacing: 0.06em;
+  user-select: all;
+}
+
+@media (min-width: 640px) {
+  .page-head { flex-direction: row; align-items: flex-end; justify-content: space-between; }
+  .page-head .btn { align-self: auto; }
+  .grid-2 { grid-template-columns: 1fr 1fr; }
+}
+
+@media (min-width: 960px) {
+  h1 { font-size: 1.875rem; }
+  .user {
+    grid-template-columns: minmax(14rem, 2fr) minmax(9rem, 1fr) minmax(9rem, 1fr) auto;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.875rem 1.25rem;
+  }
+  .last-seen { flex-direction: column; gap: 0; }
+  .actions { justify-content: flex-end; }
+}
