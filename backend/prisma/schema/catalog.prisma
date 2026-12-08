@@ -1,0 +1,119 @@
+// Cadastros que identificam a origem de uma questão (fase 2):
+// Banca (ExamBoard) e Órgão (Agency) → Concurso (Contest) → Cargo (Position) → Prova (Exam).
+// Nada de lista fixa no código: tudo entra pelo painel /admin/cadastros.
+//
+// Arquivar (archivedAt) esconde o item dos filtros e dos cadastros novos sem apagar nada;
+// excluir só é permitido sem dependentes (o service conta e recusa com 409).
+// Nomes únicos sem diferenciar maiúsculas: checado no service (findFirst mode insensitive).
+
+/// Tipo de questão da prova (a banca tem um padrão; a prova pode trocar)
+enum QuestionType {
+  MULTIPLE_CHOICE // múltipla escolha (A–E)
+  TRUE_FALSE // certo/errado (Cebraspe)
+}
+
+/// Esfera do órgão
+enum GovernmentSphere {
+  FEDERAL
+  STATE
+  MUNICIPAL
+  STATE_COMPANY // estatal / sociedade de economia mista (ex.: Petrobras, Transpetro)
+}
+
+/// Nível de escolaridade do cargo
+enum EducationLevel {
+  ELEMENTARY // fundamental
+  HIGH_SCHOOL // médio
+  TECHNICAL // técnico
+  HIGHER // superior
+}
+
+/// Gabarito preliminar (logo após a prova) ou definitivo (após os recursos)
+enum AnswerKeyStatus {
+  PRELIMINARY
+  FINAL
+}
+
+model ExamBoard {
+  id                  String       @id @default(uuid())
+  name                String // ex.: Fundação Cesgranrio
+  acronym             String // ex.: Cesgranrio, Cebraspe, FGV
+  website             String?
+  defaultQuestionType QuestionType @default(MULTIPLE_CHOICE)
+  archivedAt          DateTime?
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
+  contests            Contest[]
+
+  @@map("exam_boards")
+}
+
+model Agency {
+  id         String           @id @default(uuid())
+  name       String // ex.: Petrobras Transporte S.A.
+  acronym    String? // ex.: Transpetro
+  sphere     GovernmentSphere
+  archivedAt DateTime?
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+  contests   Contest[]
+
+  @@map("agencies")
+}
+
+model Contest {
+  id         String     @id @default(uuid())
+  agencyId   String
+  agency     Agency     @relation(fields: [agencyId], references: [id], onDelete: Restrict)
+  boardId    String
+  board      ExamBoard  @relation(fields: [boardId], references: [id], onDelete: Restrict)
+  year       Int
+  name       String // ex.: PSP Transpetro Nível Superior 2026.4
+  noticeUrl  String? // edital
+  archivedAt DateTime?
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+  positions  Position[]
+
+  @@index([agencyId])
+  @@index([boardId])
+  @@map("contests")
+}
+
+model Position {
+  id         String         @id @default(uuid())
+  contestId  String
+  contest    Contest        @relation(fields: [contestId], references: [id], onDelete: Restrict)
+  name       String // ex.: Profissional Transpetro de Nível Superior - Júnior
+  // Ênfase/especialidade quando o mesmo cargo tem provas diferentes (ex.: Ênfase 4: Análise de Sistemas - Infraestrutura)
+  specialty  String?
+  level      EducationLevel @default(HIGHER)
+  area       String? // ex.: Tecnologia da Informação
+  archivedAt DateTime?
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+  exams      Exam[]
+
+  @@index([contestId])
+  @@map("positions")
+}
+
+model Exam {
+  id              String          @id @default(uuid())
+  positionId      String
+  position        Position        @relation(fields: [positionId], references: [id], onDelete: Restrict)
+  // Número/código do caderno quando o concurso numera as provas (ex.: "32")
+  code            String?
+  date            DateTime        @db.Date
+  questionType    QuestionType
+  durationMin     Int? // usado no simulado de prova original (fase 5)
+  totalQuestions  Int?
+  answerKeyStatus AnswerKeyStatus @default(PRELIMINARY)
+  notes           String?
+  archivedAt      DateTime?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  @@index([positionId])
+  @@map("exams")
+}
