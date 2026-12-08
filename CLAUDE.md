@@ -60,6 +60,7 @@ cd frontend && npm run lint && npm test && npm run build
 ## Deploy (GitHub Actions)
 
 - `.github/workflows/quality-gate.yml`, mesmo padrão do Finance: o **Quality Gate** roda em todo push na `develop` e em PR para a `main` (npm ci, `npm audit --audit-level=high`, Prisma generate + migrate deploy num Postgres de serviço + `migrate diff --exit-code`, lint, typecheck, testes e build dos dois lados, `docker build` das duas imagens) → merge na `main` faz o **deploy via SSH** em `~/apps/blue-fox/blue-fox-concursos`: gera as imagens antes de trocar os containers (sem `down`, o site só cai no instante da troca) e espera os dois ficarem `healthy`. Deploy na `main` nunca é cancelado por push novo.
+- **Deploy ligado só com a variável do repo `DEPLOY_ENABLED=true`** (Actions → Variables). Sem ela, o push na `main` roda o Quality Gate e pula o deploy.
 - Secrets do repo: `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY` (opcionais `VPS_PORT`, `VPS_APP_PATH`). O `.env.prod` real fica só na VPS.
 - Node do CI = Node dos Dockerfiles: **26 (LTS), com npm 11**, o mesmo npm do desenvolvimento; o lockfile sai do `npm install` normal (diferente dos outros repos do ecossistema, que ainda usam Node 22 / npm 10).
 - Proxy da VPS: `infra-vps/nginx/conf.d/concursos.bluefoxglobalgroup.com.conf` → `blue-fox-concursos:80` (o front já repassa `/api`).

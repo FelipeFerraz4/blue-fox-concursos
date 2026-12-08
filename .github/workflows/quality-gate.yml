@@ -123,7 +123,9 @@ jobs:
   deploy:
     name: Deploy to VPS
     needs: quality-gate
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    # Deploy só com a variável do repo DEPLOY_ENABLED=true (Settings → Secrets and variables → Actions → Variables).
+    # Enquanto a VPS não estiver pronta, o push na main roda só o Quality Gate e o deploy é pulado.
+    if: vars.DEPLOY_ENABLED == 'true' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
 
     steps:
