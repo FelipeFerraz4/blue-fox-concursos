@@ -1,0 +1,200 @@
+name: Quality Gate & Deploy
+
+# CI em todo push na develop e em PR para a main; o deploy (CD) só roda no push na main.
+on:
+  push:
+    branches: [ "main", "develop" ]
+  pull_request:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # Na develop/PR um push novo cancela o anterior; na main nunca, para não interromper um deploy no meio
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  quality-gate:
+    name: Quality Gate
+    runs-on: ubuntu-latest
+
+    # Banco descartável para validar as migrations do Prisma
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: bluefox_concursos_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/bluefox_concursos_ci?schema=public
+
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v4
+
+      # Mesma versão dos Dockerfiles (node:26-alpine, LTS, com npm 11 como no desenvolvimento)
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: 'npm'
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+
+      # ---------- Backend (NestJS + Prisma) ----------
+      - name: "Backend: instalar dependências (CI safe)"
+        working-directory: backend
+        run: npm ci
+
+      - name: "Backend: audit de segurança (falha em high ou critical)"
+        working-directory: backend
+        run: npm audit --audit-level=high
+
+      # Prisma 7: client gerado em src/generated (fora do git); lint, typecheck e testes dependem dele
+      - name: "Backend: gerar Prisma Client"
+        working-directory: backend
+        run: npx prisma generate
+
+      - name: "Backend: aplicar migrations num banco limpo"
+        working-directory: backend
+        run: npx prisma migrate deploy
+
+      # Falha se o schema mudou e ninguém criou a migration (prisma migrate dev --name <nome>)
+      - name: "Backend: verificar se as migrations batem com o schema"
+        working-directory: backend
+        run: npx prisma migrate diff --from-config-datasource --to-schema prisma/schema --exit-code
+
+      - name: "Backend: lint (ESLint)"
+        working-directory: backend
+        run: npm run lint
+
+      - name: "Backend: typecheck"
+        working-directory: backend
+        run: npm run typecheck
+
+      - name: "Backend: testes (Jest)"
+        working-directory: backend
+        run: npm test
+
+      - name: "Backend: build (NestJS)"
+        working-directory: backend
+        run: npm run build
+
+      # ---------- Frontend (Angular) ----------
+      - name: "Frontend: instalar dependências (CI safe)"
+        working-directory: frontend
+        run: npm ci
+
+      - name: "Frontend: audit de segurança (falha em high ou critical)"
+        working-directory: frontend
+        run: npm audit --audit-level=high
+
+      - name: "Frontend: lint (angular-eslint)"
+        working-directory: frontend
+        run: npm run lint
+
+      - name: "Frontend: testes (Vitest)"
+        working-directory: frontend
+        run: npm test
+
+      - name: "Frontend: build (Produção)"
+        working-directory: frontend
+        env:
+          NG_BUILD_MAX_WORKERS: 1
+        run: npm run build
+
+      # ---------- Imagens Docker (pega falha de Dockerfile/lockfile antes do deploy) ----------
+      - name: "Docker: build da imagem do backend"
+        run: docker build --target runner -t blue-fox-concursos-api:ci ./backend
+
+      - name: "Docker: build da imagem do frontend"
+        run: docker build --build-arg CONFIGURATION=production -t blue-fox-concursos:ci ./frontend
+
+  deploy:
+    name: Deploy to VPS
+    needs: quality-gate
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Executar Deploy via SSH na VPS
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          # o build das imagens na VPS pode passar dos 10 minutos padrão
+          command_timeout: 20m
+          script: |
+            set -e
+            echo "🚀 [Deploy] Iniciando deploy do Blue Fox Concursos na VPS..."
+
+            # Localiza automaticamente o diretório no home do usuário deployer
+            if [ -d "$HOME/apps/blue-fox/blue-fox-concursos" ]; then
+              TARGET_DIR="$HOME/apps/blue-fox/blue-fox-concursos"
+            elif [ -d "$HOME/apps/blue-fox-concursos" ]; then
+              TARGET_DIR="$HOME/apps/blue-fox-concursos"
+            elif [ -n "${{ secrets.VPS_APP_PATH }}" ]; then
+              TARGET_DIR=$(echo "${{ secrets.VPS_APP_PATH }}" | tr -d '\r\n' | xargs)
+            else
+              TARGET_DIR="$HOME/apps/blue-fox/blue-fox-concursos"
+            fi
+
+            echo "📂 Diretório de trabalho: $TARGET_DIR"
+            cd "$TARGET_DIR"
+
+            # Repositório privado: o remote aponta para o alias SSH github-blue-fox-concursos,
+            # com a deploy key (só leitura) configurada no ~/.ssh/config do deployer
+
+            echo "📥 Atualizando código fonte da branch main..."
+            git fetch origin main
+            git checkout main
+            git reset --hard origin/main
+
+            # Build antes de trocar os containers: o site só fica fora no instante da troca, não durante o build
+            COMPOSE="docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.prod"
+            echo "🔨 Gerando as imagens..."
+            $COMPOSE build
+            echo "🐳 Recriando containers..."
+            $COMPOSE up -d --remove-orphans
+
+            # Espera os healthchecks do compose (API + banco via /api/health, e o nginx do front).
+            # Sem isso o deploy ficava verde mesmo com a API reiniciando em loop.
+            echo "🩺 Aguardando os containers ficarem saudáveis (até 3 min)..."
+            API_STATUS=starting
+            WEB_STATUS=starting
+            for i in $(seq 1 36); do
+              API_STATUS=$(docker inspect -f '{{.State.Health.Status}}' blue-fox-concursos-api 2>/dev/null || echo ausente)
+              WEB_STATUS=$(docker inspect -f '{{.State.Health.Status}}' blue-fox-concursos 2>/dev/null || echo ausente)
+              if [ "$API_STATUS" = "healthy" ] && [ "$WEB_STATUS" = "healthy" ]; then
+                break
+              fi
+              sleep 5
+            done
+            echo "   API: $API_STATUS | Frontend: $WEB_STATUS"
+            if [ "$API_STATUS" != "healthy" ]; then
+              echo "❌ A API não ficou saudável. Últimos logs:"
+              docker logs --tail 80 blue-fox-concursos-api 2>&1 || true
+              exit 1
+            fi
+            if [ "$WEB_STATUS" != "healthy" ]; then
+              echo "❌ O frontend não ficou saudável. Últimos logs:"
+              docker logs --tail 40 blue-fox-concursos 2>&1 || true
+              exit 1
+            fi
+
+            echo "🧹 Removendo imagens órfãs/antigas..."
+            docker image prune -f
+
+            echo "✅ [Deploy] Deploy do Blue Fox Concursos concluído com sucesso!"
