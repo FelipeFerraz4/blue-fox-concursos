@@ -1,0 +1,180 @@
+/* Mobile first: navegação inferior fixa; a partir de 960px vira menu lateral. */
+.app-shell {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg-page);
+}
+
+.skip-link {
+  position: absolute;
+  left: 0.5rem;
+  top: -3rem;
+  z-index: 1100;
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--link);
+}
+.skip-link:focus { top: 0.5rem; }
+
+/* Barra superior: navy nos dois temas (cores fixas de propósito) */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  height: var(--topbar-h);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0 0.75rem 0 1rem;
+  background: var(--gradient-navy);
+  color: #e2e8f0;
+  border-bottom: 1px solid rgba(56, 182, 255, 0.15);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--touch);
+  color: #ffffff;
+  text-decoration: none;
+  font: 700 1.125rem var(--font-headers);
+}
+.brand img { width: 2rem; height: 2rem; }
+
+.account {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.code {
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--radius-pill);
+  background: rgba(56, 182, 255, 0.16);
+  color: #9fdcff;
+  font: 600 0.8125rem var(--font-body);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+/* No celular o nome não cabe ao lado do código: só a partir de 640px */
+.who { display: none; }
+
+.logout {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch);
+  height: var(--touch);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: #e2e8f0;
+  cursor: pointer;
+}
+.logout:hover { background: rgba(255, 255, 255, 0.08); }
+.logout svg, .nav svg {
+  width: 1.375rem;
+  height: 1.375rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Navegação inferior (celular) */
+.nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1000;
+  height: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+}
+.nav ul {
+  height: var(--bottom-nav-h);
+  display: flex;
+  justify-content: space-around;
+  list-style: none;
+}
+.nav li { flex: 1; max-width: 8rem; }
+.nav a {
+  height: 100%;
+  min-height: var(--touch);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.125rem;
+  color: var(--text-muted);
+  text-decoration: none;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.nav a.active { color: var(--link); }
+
+main {
+  padding: 1.25rem 1rem calc(var(--bottom-nav-h) + 2rem + env(safe-area-inset-bottom));
+  outline: none;
+}
+
+@media (min-width: 640px) {
+  .who {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    line-height: 1.2;
+    min-width: 0;
+  }
+  .name {
+    max-width: 14rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #ffffff;
+    font-weight: 600;
+    font-size: 0.875rem;
+  }
+  .role { color: #9fb3d1; font-size: 0.75rem; }
+}
+
+/* Computador: menu lateral */
+@media (min-width: 960px) {
+  .body { display: flex; }
+  .nav {
+    position: sticky;
+    top: var(--topbar-h);
+    width: var(--sidebar-w);
+    height: calc(100vh - var(--topbar-h));
+    padding: 1rem 0.75rem;
+    border-top: 0;
+    border-right: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .nav ul { height: auto; flex-direction: column; gap: 0.25rem; }
+  .nav li { max-width: none; }
+  .nav a {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 0.75rem;
+    padding: 0 0.875rem;
+    border-radius: var(--radius-md);
+    font-size: 0.9375rem;
+  }
+  .nav a:hover { background: var(--surface-3); color: var(--text-strong); }
+  .nav a.active { background: var(--surface-brand); }
+  main {
+    flex: 1;
+    min-width: 0;
+    max-width: 72rem;
+    padding: 2rem 2.5rem;
+  }
+}

@@ -1,0 +1,45 @@
+<div class="app-shell">
+  <a class="skip-link" href="#" (click)="$event.preventDefault(); main.focus()">Pular para o conteúdo</a>
+
+  <header class="topbar">
+    <a class="brand" routerLink="/inicio" aria-label="Blue Fox Concursos, início">
+      <img src="logo-fox.png" alt="" width="32" height="32" />
+      <span>Concursos</span>
+    </a>
+    <div class="account">
+      @if (meService.me(); as me) {
+        <span class="code" title="Seu código">{{ me.code }}</span>
+      }
+      <span class="who">
+        <span class="name">{{ name() }}</span>
+        <span class="role">{{ role() }}</span>
+      </span>
+      <button type="button" class="logout" (click)="logout()" aria-label="Sair" title="Sair">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11" /></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="body">
+    <nav class="nav" aria-label="Menu principal">
+      <ul>
+        @for (item of items(); track item.path) {
+          <li>
+            <a [routerLink]="item.path" routerLinkActive="active" ariaCurrentWhenActive="page">
+              @switch (item.icon) {
+                @case ('home') {
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" /></svg>
+                }
+              }
+              <span>{{ item.label }}</span>
+            </a>
+          </li>
+        }
+      </ul>
+    </nav>
+
+    <main id="conteudo" tabindex="-1" #main>
+      <router-outlet />
+    </main>
+  </div>
+</div>

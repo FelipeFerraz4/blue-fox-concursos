@@ -1,0 +1,21 @@
+<h1>Olá, {{ firstName() }}</h1>
+
+<section class="card account" aria-labelledby="conta-titulo">
+  <h2 id="conta-titulo">Sua conta</h2>
+  @if (meService.me(); as me) {
+    <dl>
+      <div><dt>Código</dt><dd class="code">{{ me.code }}</dd></div>
+      <div><dt>Papel</dt><dd>{{ role() }}</dd></div>
+      <div><dt>Desde</dt><dd>{{ me.memberSince | date: 'dd/MM/yyyy' }}</dd></div>
+    </dl>
+  } @else if (meService.error()) {
+    <p class="error" role="alert">Não foi possível carregar seus dados. Tente recarregar a página.</p>
+  } @else {
+    <p class="muted">Carregando…</p>
+  }
+</section>
+
+<section class="card soon">
+  <h2>Em construção</h2>
+  <p class="muted">Simulados, banco de questões e importação de provas aparecem aqui nas próximas etapas.</p>
+</section>
