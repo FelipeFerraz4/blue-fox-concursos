@@ -1,0 +1,29 @@
+/**
+ * Roles do realm "blue-fox-global-group" (blue-fox-iam/realm-config/realm-export.json).
+ * Mantenha em sincronia com backend/src/modules/auth/roles.constants.ts.
+ */
+export const KeycloakRole = {
+  QUIZ_ADMIN: 'ROLE_QUIZ_ADMIN',
+  QUIZ_EDITOR: 'ROLE_QUIZ_EDITOR',
+  QUIZ_USER: 'ROLE_QUIZ_USER',
+} as const;
+
+export type KeycloakRole = (typeof KeycloakRole)[keyof typeof KeycloakRole];
+
+/** Qualquer pessoa com acesso ao app. */
+export const QUIZ_ACCESS_ROLES: KeycloakRole[] = [
+  KeycloakRole.QUIZ_ADMIN,
+  KeycloakRole.QUIZ_EDITOR,
+  KeycloakRole.QUIZ_USER,
+];
+
+/** Quem importa provas. */
+export const QUIZ_IMPORT_ROLES: KeycloakRole[] = [KeycloakRole.QUIZ_ADMIN, KeycloakRole.QUIZ_EDITOR];
+
+/** Nome do papel para exibir (o mais alto que a pessoa tem). */
+export function roleLabel(roles: readonly string[]): string {
+  if (roles.includes(KeycloakRole.QUIZ_ADMIN)) return 'Admin';
+  if (roles.includes(KeycloakRole.QUIZ_EDITOR)) return 'Editor';
+  if (roles.includes(KeycloakRole.QUIZ_USER)) return 'Usuário';
+  return 'Sem acesso';
+}
