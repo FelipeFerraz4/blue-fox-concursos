@@ -1,0 +1,18 @@
+<main class="home" id="conteudo">
+  <div class="brand">
+    <img class="logo" src="logo-fox.png" alt="" width="112" height="112" />
+    <h1>Blue Fox <span>Concursos</span></h1>
+  </div>
+
+  @if (auth.isAuthenticated() && !auth.hasAppAccess()) {
+    <div class="no-access" role="alert">
+      <p>Sua conta <strong>{{ auth.currentUser()?.username }}</strong> ainda não tem acesso a este app.</p>
+      <p>Peça acesso ao administrador.</p>
+      <button type="button" class="btn btn-light" (click)="logout()">Sair</button>
+    </div>
+  } @else {
+    <button type="button" class="btn btn-primary btn-enter" (click)="login()" [disabled]="redirecting()">
+      {{ redirecting() ? 'Entrando…' : 'Entrar' }}
+    </button>
+  }
+</main>
