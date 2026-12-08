@@ -42,3 +42,6 @@ export const ROLE_HINTS: Record<ManageableRole, string> = {
   [KeycloakRole.QUIZ_USER]: 'Faz simulados e vê o banco de questões.',
   [KeycloakRole.QUIZ_EDITOR]: 'Também importa provas (o lote vai para a sua aprovação).',
 };
+
+/** Cadastros: editor e admin criam e editam; só o admin arquiva e exclui. */
+export const CATALOG_EDIT_ROLES: KeycloakRole[] = [KeycloakRole.QUIZ_ADMIN, KeycloakRole.QUIZ_EDITOR];

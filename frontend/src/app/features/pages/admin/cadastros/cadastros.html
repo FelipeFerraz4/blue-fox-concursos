@@ -1,0 +1,276 @@
+<header class="page-head">
+  <div>
+    <h1>Cadastros</h1>
+    <p class="muted">Bancas, órgãos, concursos e provas: a base para importar questões e filtrar os simulados.</p>
+  </div>
+  <button type="button" class="btn btn-primary" (click)="add()" [disabled]="loading() || loadError()">
+    <svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><path d="M12 5v14M5 12h14" /></svg>
+    {{ currentTab().add }}
+  </button>
+</header>
+
+<div class="tabs" role="tablist" aria-label="Tipo de cadastro">
+  @for (t of tabs; track t.id) {
+    <button
+      type="button"
+      role="tab"
+      class="tab"
+      [id]="'tab-' + t.id"
+      [attr.aria-selected]="tab() === t.id"
+      [attr.aria-controls]="'panel-' + t.id"
+      [attr.tabindex]="tab() === t.id ? 0 : -1"
+      (click)="selectTab(t.id)"
+      (keydown)="onTabKey($event)"
+    >
+      {{ t.label }}
+      @if (store.loaded()) { <span class="tab-count">{{ totals()[t.id][1] }}</span> }
+    </button>
+  }
+</div>
+
+<div class="notice-area" aria-live="polite">
+  @if (notice(); as n) {
+    <p class="alert" [class.alert-success]="n.kind === 'success'" [class.alert-danger]="n.kind === 'error'" [attr.role]="n.kind === 'error' ? 'alert' : null">
+      {{ n.text }}
+    </p>
+  }
+</div>
+
+@if (loading() && !store.loaded()) {
+  <p class="muted" role="status">Carregando cadastros…</p>
+} @else if (loadError()) {
+  <div class="alert alert-danger" role="alert">
+    Não foi possível carregar os cadastros.
+    <button type="button" class="btn btn-ghost btn-sm" (click)="load()">Tentar de novo</button>
+  </div>
+} @else {
+  <section class="panel" role="tabpanel" [id]="'panel-' + tab()" [attr.aria-labelledby]="'tab-' + tab()">
+    <div class="filters">
+      <div class="field search">
+        <label for="catalog-search" class="sr-only">Buscar em {{ currentTab().label }}</label>
+        <input
+          id="catalog-search"
+          class="input"
+          type="search"
+          [placeholder]="'Buscar em ' + currentTab().label.toLowerCase()"
+          [value]="search()"
+          (input)="search.set(inputValue($event))"
+        />
+      </div>
+      @if (tab() === 'concursos') {
+        <div class="field">
+          <label for="filter-board" class="sr-only">Filtrar por banca</label>
+          <select id="filter-board" class="input" [value]="boardFilter()" (change)="boardFilter.set(inputValue($event))">
+            <option value="">Todas as bancas</option>
+            @for (b of store.boards(); track b.id) { <option [value]="b.id">{{ b.acronym }}</option> }
+          </select>
+        </div>
+      }
+      @if (tab() === 'provas') {
+        <div class="field">
+          <label for="filter-contest" class="sr-only">Filtrar por concurso</label>
+          <select id="filter-contest" class="input" [value]="contestFilter()" (change)="contestFilter.set(inputValue($event))">
+            <option value="">Todos os concursos</option>
+            @for (c of store.contests(); track c.id) { <option [value]="c.id">{{ c.agency.label }} · {{ c.name }} ({{ c.year }})</option> }
+          </select>
+        </div>
+      }
+      <label class="toggle">
+        <input type="checkbox" [checked]="showArchived()" (change)="showArchived.set(!showArchived())" />
+        Mostrar arquivados
+      </label>
+    </div>
+
+    <p class="summary muted" aria-live="polite">
+      @let t = totals()[tab()];
+      {{ t[0] === t[1] ? t[1] : t[0] + ' de ' + t[1] }} {{ t[1] === 1 ? 'item' : 'itens' }}
+    </p>
+
+    @switch (tab()) {
+      <!-- Bancas -->
+      @case ('bancas') {
+        <ul class="list" aria-label="Bancas">
+          @for (b of boards(); track b.id) {
+            <li class="card item" [class.archived]="b.archivedAt" [attr.aria-busy]="busyId() === b.id">
+              <div class="item-main">
+                <span class="item-title">{{ b.acronym }}</span>
+                <span class="item-sub">{{ b.name }}</span>
+                @if (b.website) { <a class="item-link" [href]="b.website" target="_blank" rel="noopener noreferrer">Site da banca</a> }
+              </div>
+              <div class="badges">
+                <span class="badge badge-brand">{{ typeLabel[b.defaultQuestionType] }}</span>
+                <span class="badge">{{ countText(b.contestCount, 'concurso', 'concursos') }}</span>
+                @if (b.archivedAt) { <span class="badge badge-warning">Arquivada</span> }
+              </div>
+              <div class="actions">
+                <button type="button" class="btn btn-ghost btn-sm" (click)="editBoard(b)">Editar<span class="sr-only"> {{ b.acronym }}</span></button>
+                @if (isAdmin()) {
+                  <button type="button" class="btn btn-ghost btn-sm" (click)="setArchived('board', b.id, boardLabel(b), !b.archivedAt)" [disabled]="busyId() === b.id">
+                    {{ b.archivedAt ? 'Restaurar' : 'Arquivar' }}<span class="sr-only"> {{ b.acronym }}</span>
+                  </button>
+                  <button type="button" class="btn btn-ghost btn-sm danger-text" (click)="remove('board', b.id, boardLabel(b), b.archivedAt)" [disabled]="busyId() === b.id">
+                    Excluir<span class="sr-only"> {{ b.acronym }}</span>
+                  </button>
+                }
+              </div>
+            </li>
+          } @empty {
+            <li class="card empty">{{ search() ? 'Nenhuma banca encontrada.' : 'Nenhuma banca ainda.' }}</li>
+          }
+        </ul>
+      }
+
+      <!-- Órgãos -->
+      @case ('orgaos') {
+        <ul class="list" aria-label="Órgãos">
+          @for (a of agencies(); track a.id) {
+            <li class="card item" [class.archived]="a.archivedAt" [attr.aria-busy]="busyId() === a.id">
+              <div class="item-main">
+                <span class="item-title">{{ a.acronym ?? a.name }}</span>
+                @if (a.acronym) { <span class="item-sub">{{ a.name }}</span> }
+              </div>
+              <div class="badges">
+                <span class="badge badge-brand">{{ sphereLabel[a.sphere] }}</span>
+                <span class="badge">{{ countText(a.contestCount, 'concurso', 'concursos') }}</span>
+                @if (a.archivedAt) { <span class="badge badge-warning">Arquivado</span> }
+              </div>
+              <div class="actions">
+                <button type="button" class="btn btn-ghost btn-sm" (click)="editAgency(a)">Editar<span class="sr-only"> {{ a.name }}</span></button>
+                @if (isAdmin()) {
+                  <button type="button" class="btn btn-ghost btn-sm" (click)="setArchived('agency', a.id, agencyLabel(a), !a.archivedAt)" [disabled]="busyId() === a.id">
+                    {{ a.archivedAt ? 'Restaurar' : 'Arquivar' }}<span class="sr-only"> {{ a.name }}</span>
+                  </button>
+                  <button type="button" class="btn btn-ghost btn-sm danger-text" (click)="remove('agency', a.id, agencyLabel(a), a.archivedAt)" [disabled]="busyId() === a.id">
+                    Excluir<span class="sr-only"> {{ a.name }}</span>
+                  </button>
+                }
+              </div>
+            </li>
+          } @empty {
+            <li class="card empty">{{ search() ? 'Nenhum órgão encontrado.' : 'Nenhum órgão ainda.' }}</li>
+          }
+        </ul>
+      }
+
+      <!-- Concursos (com os cargos) -->
+      @case ('concursos') {
+        <ul class="list" aria-label="Concursos">
+          @for (c of contests(); track c.id) {
+            <li class="card item contest" [class.archived]="c.archivedAt" [attr.aria-busy]="busyId() === c.id">
+              <div class="item-main">
+                <span class="item-title">{{ c.agency.label }} · {{ c.name }}</span>
+                <span class="item-sub">{{ c.year }} · banca {{ c.board.label }}</span>
+                @if (c.noticeUrl) { <a class="item-link" [href]="c.noticeUrl" target="_blank" rel="noopener noreferrer">Edital</a> }
+              </div>
+              <div class="badges">
+                <span class="badge">{{ countText(c.positions.length, 'cargo', 'cargos') }}</span>
+                <span class="badge">{{ countText(c.examCount, 'prova', 'provas') }}</span>
+                @if (c.archivedAt) { <span class="badge badge-warning">Arquivado</span> }
+              </div>
+              <div class="actions">
+                <button type="button" class="btn btn-ghost btn-sm" (click)="editContest(c)">Editar<span class="sr-only"> {{ c.name }}</span></button>
+                @if (isAdmin()) {
+                  <button type="button" class="btn btn-ghost btn-sm" (click)="setArchived('contest', c.id, contestLabel(c), !c.archivedAt)" [disabled]="busyId() === c.id">
+                    {{ c.archivedAt ? 'Restaurar' : 'Arquivar' }}<span class="sr-only"> {{ c.name }}</span>
+                  </button>
+                  <button type="button" class="btn btn-ghost btn-sm danger-text" (click)="remove('contest', c.id, contestLabel(c), c.archivedAt)" [disabled]="busyId() === c.id">
+                    Excluir<span class="sr-only"> {{ c.name }}</span>
+                  </button>
+                }
+              </div>
+
+              <div class="positions">
+                <h3 class="positions-title">Cargos</h3>
+                <ul>
+                  @for (p of c.positions; track p.id) {
+                    @if (!p.archivedAt || showArchived()) {
+                      <li class="position" [class.archived]="p.archivedAt" [attr.aria-busy]="busyId() === p.id">
+                        <div class="item-main">
+                          <span class="position-name">{{ positionLabel(p) }}</span>
+                          <span class="item-sub">
+                            {{ levelLabel[p.level] }}{{ p.area ? ' · ' + p.area : '' }} · {{ countText(p.examCount, 'prova', 'provas') }}
+                            @if (p.archivedAt) { · <strong>arquivado</strong> }
+                          </span>
+                        </div>
+                        <div class="actions">
+                          @if (!c.archivedAt && !p.archivedAt) {
+                            <button type="button" class="btn btn-ghost btn-sm" (click)="addExamFor(c, p)">+ Prova<span class="sr-only"> de {{ positionLabel(p) }}</span></button>
+                          }
+                          <button type="button" class="btn btn-ghost btn-sm" (click)="editPosition(c, p)">Editar<span class="sr-only"> {{ positionLabel(p) }}</span></button>
+                          @if (isAdmin()) {
+                            <button type="button" class="btn btn-ghost btn-sm" (click)="setArchived('position', p.id, 'o cargo ' + positionLabel(p), !p.archivedAt)" [disabled]="busyId() === p.id">
+                              {{ p.archivedAt ? 'Restaurar' : 'Arquivar' }}<span class="sr-only"> {{ positionLabel(p) }}</span>
+                            </button>
+                            <button type="button" class="btn btn-ghost btn-sm danger-text" (click)="remove('position', p.id, 'o cargo ' + positionLabel(p), p.archivedAt)" [disabled]="busyId() === p.id">
+                              Excluir<span class="sr-only"> {{ positionLabel(p) }}</span>
+                            </button>
+                          }
+                        </div>
+                      </li>
+                    }
+                  } @empty {
+                    <li class="muted small">Nenhum cargo ainda.</li>
+                  }
+                </ul>
+                @if (!c.archivedAt) {
+                  <button type="button" class="btn btn-ghost btn-sm add-position" (click)="addPosition(c)">+ Adicionar cargo<span class="sr-only"> em {{ c.name }}</span></button>
+                }
+              </div>
+            </li>
+          } @empty {
+            <li class="card empty">{{ search() || boardFilter() ? 'Nenhum concurso encontrado.' : 'Nenhum concurso ainda.' }}</li>
+          }
+        </ul>
+      }
+
+      <!-- Provas -->
+      @case ('provas') {
+        <ul class="list" aria-label="Provas">
+          @for (e of exams(); track e.id) {
+            <li class="card item" [class.archived]="e.archivedAt" [attr.aria-busy]="busyId() === e.id">
+              <div class="item-main">
+                <span class="item-title">
+                  <time [attr.datetime]="e.date">{{ formatDate(e.date) }}</time> · {{ e.positionLabel }}
+                </span>
+                <span class="item-sub">{{ e.agencyLabel }} · {{ e.contestLabel }} · banca {{ e.boardLabel }}</span>
+                @if (e.notes) { <span class="item-sub notes">{{ e.notes }}</span> }
+              </div>
+              <div class="badges">
+                <span class="badge badge-brand">{{ typeLabel[e.questionType] }}</span>
+                @if (e.code) { <span class="badge">Caderno {{ e.code }}</span> }
+                @if (e.totalQuestions) { <span class="badge">{{ e.totalQuestions }} questões</span> }
+                @if (e.durationMin) { <span class="badge">{{ e.durationMin }} min</span> }
+                <span class="badge" [class.badge-success]="e.answerKeyStatus === 'FINAL'">{{ keyLabel[e.answerKeyStatus] }}</span>
+                @if (e.archivedAt) { <span class="badge badge-warning">Arquivada</span> }
+              </div>
+              <div class="actions">
+                <button type="button" class="btn btn-ghost btn-sm" (click)="editExam(e)">Editar<span class="sr-only"> {{ examLabel(e) }}</span></button>
+                @if (isAdmin()) {
+                  <button type="button" class="btn btn-ghost btn-sm" (click)="setArchived('exam', e.id, examLabel(e), !e.archivedAt)" [disabled]="busyId() === e.id">
+                    {{ e.archivedAt ? 'Restaurar' : 'Arquivar' }}<span class="sr-only"> {{ examLabel(e) }}</span>
+                  </button>
+                  <button type="button" class="btn btn-ghost btn-sm danger-text" (click)="remove('exam', e.id, examLabel(e), e.archivedAt)" [disabled]="busyId() === e.id">
+                    Excluir<span class="sr-only"> {{ examLabel(e) }}</span>
+                  </button>
+                }
+              </div>
+            </li>
+          } @empty {
+            <li class="card empty">{{ search() || contestFilter() ? 'Nenhuma prova encontrada.' : 'Nenhuma prova ainda.' }}</li>
+          }
+        </ul>
+      }
+    }
+
+    @if (!isAdmin()) {
+      <p class="muted small">Arquivar e excluir ficam com o admin: avise se algo foi cadastrado errado.</p>
+    }
+  </section>
+}
+
+<app-board-dialog />
+<app-agency-dialog />
+<app-contest-dialog />
+<app-position-dialog />
+<app-exam-dialog />
+<app-confirm-dialog />

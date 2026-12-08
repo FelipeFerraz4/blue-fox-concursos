@@ -1,0 +1,113 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+h1 { font-size: 1.5rem; }
+.muted { color: var(--text-muted); }
+.small { font-size: 0.8125rem; }
+.icon { width: 1.125rem; height: 1.125rem; fill: none; stroke: currentColor; stroke-width: 2.25; stroke-linecap: round; }
+
+.page-head { display: flex; flex-direction: column; gap: 0.75rem; }
+.page-head .btn { align-self: stretch; }
+
+/* Abas: rolam na horizontal no celular */
+.tabs {
+  display: flex;
+  gap: 0.25rem;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--border);
+  scrollbar-width: none;
+}
+.tab {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--touch);
+  padding: 0 0.625rem;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font: 600 0.9375rem var(--font-body);
+  cursor: pointer;
+}
+.tab:hover { color: var(--text-strong); }
+.tab[aria-selected="true"] { color: var(--link); border-bottom-color: var(--link); }
+.tab-count {
+  display: none; /* no celular as 4 abas precisam caber; o total aparece na linha "N itens" */
+  min-width: 1.5rem;
+  padding: 0 0.375rem;
+  border-radius: var(--radius-pill);
+  background: var(--surface-3);
+  color: var(--text-2);
+  font-size: 0.75rem;
+  text-align: center;
+}
+.tab[aria-selected="true"] .tab-count { background: var(--surface-brand); color: var(--link); }
+
+.notice-area:empty { display: none; }
+.panel { display: flex; flex-direction: column; gap: 0.75rem; }
+
+.filters { display: flex; flex-direction: column; gap: 0.5rem; }
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--touch);
+  color: var(--text);
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+.toggle input { width: 1.125rem; height: 1.125rem; accent-color: var(--color-brand-dark); }
+.summary { font-size: 0.875rem; }
+
+.list { list-style: none; display: flex; flex-direction: column; gap: 0.75rem; }
+.item { display: grid; gap: 0.75rem; padding: 1rem; }
+.item.archived, .position.archived { background: var(--surface-2); }
+.item[aria-busy="true"], .position[aria-busy="true"] { opacity: 0.6; }
+
+.item-main { display: flex; flex-direction: column; gap: 0.125rem; min-width: 0; }
+.item-title { color: var(--text-strong); font: 700 1.0625rem var(--font-headers); overflow-wrap: anywhere; }
+.item-sub { color: var(--text-muted); font-size: 0.875rem; overflow-wrap: anywhere; }
+.item-sub.notes { font-style: italic; }
+.item-link { color: var(--link); font-size: 0.875rem; width: fit-content; }
+
+.badges { display: flex; flex-wrap: wrap; gap: 0.375rem; align-items: center; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.danger-text { color: var(--danger-text); }
+.empty { color: var(--text-muted); text-align: center; }
+
+/* Cargos dentro do concurso */
+.positions { border-top: 1px solid var(--border); padding-top: 0.75rem; display: flex; flex-direction: column; gap: 0.5rem; }
+.positions-title { font-size: 0.875rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.positions ul { list-style: none; display: flex; flex-direction: column; gap: 0.5rem; }
+.position {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.position-name { color: var(--text-strong); font-weight: 600; overflow-wrap: anywhere; }
+.add-position { align-self: flex-start; }
+
+@media (min-width: 640px) {
+  .page-head { flex-direction: row; align-items: flex-end; justify-content: space-between; }
+  .page-head .btn { align-self: auto; }
+  .tab { padding: 0 1rem; }
+  .tab-count { display: inline-block; }
+  .filters { flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .filters .search { flex: 1 1 16rem; }
+  .filters .field:not(.search) { flex: 0 1 16rem; }
+  .position { grid-template-columns: 1fr auto; align-items: center; }
+}
+
+@media (min-width: 960px) {
+  h1 { font-size: 1.875rem; }
+  .item { grid-template-columns: minmax(14rem, 2fr) minmax(10rem, 1.5fr) auto; align-items: center; gap: 1rem; padding: 0.875rem 1.25rem; }
+  .item .actions { justify-content: flex-end; }
+  .contest .positions { grid-column: 1 / -1; }
+}
