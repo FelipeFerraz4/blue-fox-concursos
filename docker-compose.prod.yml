@@ -1,0 +1,15 @@
+services:
+  backend:
+    environment:
+      NODE_ENV: production
+      SWAGGER_ENABLED: "false"
+      KEYCLOAK_ISSUER_URI: ${KEYCLOAK_ISSUER_URI:-https://sso.bluefoxglobalgroup.com/auth/realms/blue-fox-global-group}
+    expose:
+      - "3002"
+
+  frontend:
+    build:
+      args:
+        CONFIGURATION: production
+    expose:
+      - "80"

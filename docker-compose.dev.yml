@@ -1,0 +1,19 @@
+services:
+  postgres:
+    ports:
+      - "${DB_PORT:-5437}:5432"
+
+  backend:
+    # O token do Keycloak local vem com issuer localhost:8081; dentro do container,
+    # "localhost" precisa apontar para a máquina para buscar as chaves (JWKS)
+    extra_hosts:
+      - "localhost:host-gateway"
+    ports:
+      - "${API_PORT:-3002}:3002"
+
+  frontend:
+    build:
+      args:
+        CONFIGURATION: development
+    ports:
+      - "${FRONTEND_PORT:-4300}:80"
