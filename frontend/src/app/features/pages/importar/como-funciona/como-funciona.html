@@ -1,0 +1,152 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h1>Como importar uma prova</h1>
+      <p class="lead">
+        Você usa a IA que já tem para transformar o PDF da prova em um arquivo, e envia o arquivo aqui. O sistema
+        confere e o admin aprova.
+      </p>
+    </div>
+    <a class="btn btn-primary" routerLink="/importar">Ir para importação</a>
+  </header>
+
+  @if (feedback()) {
+    <div class="alert alert-success" role="status">{{ feedback() }}</div>
+  }
+  @if (error()) {
+    <div class="alert alert-danger" role="alert">{{ error() }}</div>
+  }
+
+  <section class="card actions-bar">
+    <div>
+      <strong>Kit e prompt atualizados</strong>
+      <p class="muted">
+        @if (topicCount() !== null) {
+          Inclui os {{ topicCount() }} temas ativos para a IA reaproveitar a árvore do banco.
+        } @else {
+          Inclui o formato oficial e a árvore de temas atual.
+        }
+      </p>
+    </div>
+    <div class="btn-row">
+      <button type="button" class="btn btn-primary" [disabled]="downloading()" (click)="downloadKit()">
+        {{ downloading() ? 'Gerando...' : 'Baixar kit (.zip)' }}
+      </button>
+      <button type="button" class="btn btn-ghost" [disabled]="copying()" (click)="copyPrompt()">
+        {{ copying() ? 'Copiando...' : 'Copiar prompt' }}
+      </button>
+    </div>
+  </section>
+
+  <section class="steps-grid" aria-label="Quatro passos para importar">
+    <article class="card step-card">
+      <span class="badge badge-brand">Passo 1</span>
+      <h2>Baixe o kit ou copie o prompt</h2>
+      <p>O prompt já leva a árvore de temas atual para a IA classificar as questões certo.</p>
+      <button type="button" class="btn btn-ghost btn-sm" (click)="toggleStep(1)">
+        {{ openStep() === 1 ? 'Ocultar detalhes' : 'Ver detalhes' }}
+      </button>
+      @if (openStep() === 1) {
+        <p class="step-detail">
+          O <code>kit-importacao.zip</code> traz <code>LEIA-ME.md</code>, <code>PROMPT.md</code>, <code>modelo.json</code>,
+          <code>exemplo.json</code>, <code>SKILL.md</code>, o schema e o <code>validar.py</code> para conferência local.
+        </p>
+      }
+    </article>
+
+    <article class="card step-card">
+      <span class="badge badge-brand">Passo 2</span>
+      <h2>Envie os PDFs à IA</h2>
+      <p>Anexe o caderno de questões e o gabarito na IA de sua preferência com o prompt.</p>
+      <button type="button" class="btn btn-ghost btn-sm" (click)="toggleStep(2)">
+        {{ openStep() === 2 ? 'Ocultar detalhes' : 'Ver detalhes' }}
+      </button>
+      @if (openStep() === 2) {
+        <p class="step-detail">
+          Use Claude, ChatGPT ou Gemini com leitura de PDF por imagem (para não misturar duas colunas nem perder tabelas,
+          código ou negrito). Provas grandes podem ser geradas em partes (1–35 e 36–70).
+        </p>
+      }
+    </article>
+
+    <article class="card step-card">
+      <span class="badge badge-brand">Passo 3</span>
+      <h2>Salve o JSON gerado</h2>
+      <p>Guarde o bloco JSON devolvido pela IA (ou rode <code>validar.py</code> se quiser conferir antes).</p>
+      <button type="button" class="btn btn-ghost btn-sm" (click)="toggleStep(3)">
+        {{ openStep() === 3 ? 'Ocultar detalhes' : 'Ver detalhes' }}
+      </button>
+      @if (openStep() === 3) {
+        <p class="step-detail">
+          Se a IA parar no meio e responder <code>CONTINUA</code>, peça a continuação e salve cada parte em um arquivo
+          <code>.json</code> separado. O sistema junta todas as partes automaticamente.
+        </p>
+      }
+    </article>
+
+    <article class="card step-card">
+      <span class="badge badge-brand">Passo 4</span>
+      <h2>Envie em Importar</h2>
+      <p>Confira a prévia, anexe as figuras pendentes e aguarde a aprovação do admin.</p>
+      <button type="button" class="btn btn-ghost btn-sm" (click)="toggleStep(4)">
+        {{ openStep() === 4 ? 'Ocultar detalhes' : 'Ver detalhes' }}
+      </button>
+      @if (openStep() === 4) {
+        <p class="step-detail">
+          Questões idênticas às de outras provas (ex.: Português e Inglês comuns) são reconhecidas e vinculadas sozinhas.
+          Se o gabarito for preliminar, depois basta reenviar o definitivo para atualizar só o que mudou.
+        </p>
+      }
+    </article>
+  </section>
+
+  <section class="card">
+    <h2>Provas já no banco</h2>
+    <p class="muted">Confira antes de importar para não refazer a mesma prova.</p>
+    @if (loadingExams()) {
+      <p class="muted">Carregando lista de provas...</p>
+    } @else if (exams().length === 0) {
+      <p class="muted">Nenhuma prova cadastrada ainda.</p>
+    } @else {
+      <ul class="exam-list">
+        @for (ex of exams(); track ex.id) {
+          <li>
+            <div>
+              <strong>{{ ex.board }} · {{ ex.agency }} {{ ex.year }}</strong>
+              @if (ex.code) {
+                <span> · Prova {{ ex.code }}</span>
+              }
+              @if (ex.specialty) {
+                <span class="muted"> — {{ ex.specialty }}</span>
+              }
+              <div class="muted small">{{ ex.contest }}</div>
+            </div>
+            <div class="exam-badges">
+              <span class="badge" [class.badge-warning]="ex.answerKeyStatus === 'PRELIMINARY'" [class.badge-success]="ex.answerKeyStatus === 'FINAL'">
+                {{ ex.answerKeyStatus === 'FINAL' ? 'Definitivo' : 'Preliminar' }}
+              </span>
+              <span class="badge badge-brand">{{ ex.questionCount }} questões</span>
+              @if (ex.hasPendingBatch) {
+                <span class="badge badge-warning">Lote pendente</span>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+
+  <section class="card">
+    <h2>Dúvidas comuns</h2>
+    <dl class="faq">
+      <dt>A questão tem figura ou tabela-imagem?</dt>
+      <dd>A IA marca <code>"temImagem": true</code> e a página do PDF. Você envia a imagem depois na revisão do lote.</dd>
+      <dt>Fórmulas matemáticas?</dt>
+      <dd>Use LaTeX entre <code>$...$</code> quando símbolos simples não bastarem.</dd>
+      <dt>Erro de digitação na própria prova?</dt>
+      <dd>Mantenha fiel ao original e anote em <code>observacoes</code>.</dd>
+      <dt>Tema que ainda não existe na árvore?</dt>
+      <dd>A IA pode propor o caminho novo; ele é criado e revisado junto com o lote.</dd>
+    </dl>
+  </section>
+</div>

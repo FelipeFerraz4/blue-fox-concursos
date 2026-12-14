@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
-import { CATALOG_EDIT_ROLES, KeycloakRole, QUIZ_ACCESS_ROLES } from './core/services/auth/roles.constants';
+import { CATALOG_EDIT_ROLES, KeycloakRole, QUIZ_ACCESS_ROLES, QUIZ_IMPORT_ROLES } from './core/services/auth/roles.constants';
 import { HomePage } from './features/pages/home/home';
 
 export const routes: Routes = [
@@ -54,6 +54,34 @@ export const routes: Routes = [
         canActivate: [authGuard],
         data: { roles: CATALOG_EDIT_ROLES },
         loadComponent: () => import('./features/pages/admin/questoes/editor/questao-editor').then((m) => m.QuestaoEditorPage),
+      },
+      {
+        path: 'importar',
+        title: 'Importar prova · Blue Fox Concursos',
+        canActivate: [authGuard],
+        data: { roles: QUIZ_IMPORT_ROLES },
+        loadComponent: () => import('./features/pages/importar/importar').then((m) => m.ImportarPage),
+      },
+      {
+        path: 'importar/como-funciona',
+        title: 'Como importar · Blue Fox Concursos',
+        canActivate: [authGuard],
+        data: { roles: QUIZ_IMPORT_ROLES },
+        loadComponent: () => import('./features/pages/importar/como-funciona/como-funciona').then((m) => m.ComoImportarPage),
+      },
+      {
+        path: 'importacoes',
+        title: 'Meus lotes · Blue Fox Concursos',
+        canActivate: [authGuard],
+        data: { roles: QUIZ_IMPORT_ROLES },
+        loadComponent: () => import('./features/pages/importacoes/importacoes').then((m) => m.ImportacoesPage),
+      },
+      {
+        path: 'admin/lotes',
+        title: 'Lotes · Blue Fox Concursos',
+        canActivate: [authGuard],
+        data: { roles: [KeycloakRole.QUIZ_ADMIN] },
+        loadComponent: () => import('./features/pages/admin/lotes/lotes').then((m) => m.AdminLotesPage),
       },
       {
         // Só o admin do app (a rota repete o guard com o papel próprio; o backend também recusa)

@@ -1,0 +1,133 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h1>Lotes de importação</h1>
+      <p class="lead">Revise questões importadas, confira gabaritos e aprove os lotes para os simulados.</p>
+    </div>
+  </header>
+
+  @if (feedback()) {
+    <div class="alert alert-success" role="status">{{ feedback() }}</div>
+  }
+  @if (error()) {
+    <div class="alert alert-danger" role="alert">{{ error() }}</div>
+  }
+
+  @if (loading()) {
+    <p class="muted">Carregando lotes...</p>
+  } @else if (batches().length === 0) {
+    <div class="card">
+      <p class="muted">Nenhum lote importado ainda.</p>
+    </div>
+  } @else {
+    <div class="batch-list">
+      @for (b of batches(); track b.id) {
+        <button type="button" class="card batch-item" [class.active]="selected()?.id === b.id" (click)="openBatch(b.id)">
+          <div class="batch-head">
+            <strong>{{ b.exam.label }}</strong>
+            <span class="badge" [class.badge-success]="b.status === 'APPROVED'" [class.badge-warning]="b.status === 'PENDING' || b.status === 'PARTIAL'" [class.badge-danger]="b.status === 'REJECTED'">
+              {{ statusLabel(b.status) }}
+            </span>
+          </div>
+          <div class="muted small">
+            {{ b.totalQuestions }} questões ({{ b.createdCount }} novas, {{ b.linkedCount }} vinculadas, {{ b.updatedCount }} atualizadas)
+            @if (b.pendingImagesCount > 0) {
+              · <strong>{{ b.pendingImagesCount }} imagem(ns) pendente(s)</strong>
+            }
+          </div>
+        </button>
+      }
+    </div>
+  }
+
+  @if (selected(); as detail) {
+    <section class="card detail-panel">
+      <header class="detail-head">
+        <div>
+          <h2>{{ detail.exam.label }}</h2>
+          <p class="muted small">
+            Status: {{ statusLabel(detail.status) }} · Gabarito {{ detail.answerKeyStatus === 'FINAL' ? 'definitivo' : 'preliminar' }}
+          </p>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="approveAll(detail.id)">
+            Aprovar lote inteiro
+          </button>
+          <button type="button" class="btn btn-danger" [disabled]="busy()" (click)="rejectAll(detail.id)">
+            Rejeitar lote
+          </button>
+        </div>
+      </header>
+
+      <div class="questions-stack">
+        @for (q of detail.questions; track q.id) {
+          <article class="q-card" [class.q-warn]="q.needsImage || q.importConfidence === 'baixa'">
+            <div class="q-head">
+              <strong>Questão {{ q.number ?? '—' }}</strong>
+              @if (q.section) {
+                <span class="muted small">{{ q.section }}</span>
+              }
+              <span class="badge" [class.badge-success]="q.status === 'APPROVED'" [class.badge-warning]="q.status === 'PENDING'" [class.badge-danger]="q.status === 'ARCHIVED'">
+                {{ statusLabel(q.status) }}
+              </span>
+              <span class="badge badge-brand">Gab: {{ q.annulled ? 'Anulada' : (q.answer ?? '—') }}</span>
+              @if (q.needsImage) {
+                <span class="badge badge-warning">Falta imagem (pág. {{ q.pdfPage ?? '?' }})</span>
+              }
+              @if (q.importConfidence === 'baixa') {
+                <span class="badge badge-danger">Confiança baixa</span>
+              }
+            </div>
+
+            @if (q.importNotes) {
+              <p class="alert alert-warning small">Nota: {{ q.importNotes }}</p>
+            }
+
+            @if (q.baseText) {
+              <details class="base-text">
+                <summary>{{ q.baseText.title || 'Texto-base' }}</summary>
+                <app-markdown [text]="q.baseText.content" />
+              </details>
+            }
+
+            <app-markdown [text]="q.statement" />
+
+            @if (q.alternatives.length > 0) {
+              <ul class="alt-list">
+                @for (alt of q.alternatives; track alt.letter) {
+                  <li [class.correct]="!q.annulled && q.answer === alt.letter">
+                    <strong>{{ alt.letter }})</strong>
+                    <app-markdown [text]="alt.text" />
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="muted small">Item Certo/Errado · Gabarito: {{ q.annulled ? 'Anulada' : q.answer }}</p>
+            }
+
+            <div class="topic-row">
+              @for (t of q.topics; track t.id) {
+                <span class="badge" [class.badge-brand]="t.isPrimary">{{ t.label }}@if (t.isPrimary) { (principal) }</span>
+              }
+            </div>
+
+            <div class="q-actions">
+              <button type="button" class="btn btn-primary btn-sm" [disabled]="busy() || q.status === 'APPROVED'" (click)="reviewQuestion(q.id, 'APPROVED')">
+                Aprovar
+              </button>
+              <button type="button" class="btn btn-ghost btn-sm" [disabled]="busy() || q.status === 'ARCHIVED'" (click)="reviewQuestion(q.id, 'REJECTED')">
+                Rejeitar
+              </button>
+              @if (q.needsImage) {
+                <label class="btn btn-ghost btn-sm">
+                  {{ uploadingId() === q.id ? 'Enviando...' : 'Anexar imagem' }}
+                  <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden [disabled]="uploadingId() === q.id" (change)="onUploadImage(q.id, $event)" />
+                </label>
+              }
+            </div>
+          </article>
+        }
+      </div>
+    </section>
+  }
+</div>

@@ -1,0 +1,185 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h1>Importar prova</h1>
+      <p class="lead">
+        Envie o arquivo JSON gerado pela IA.
+        <a routerLink="/importar/como-funciona">Primeira vez? Veja como funciona</a>
+      </p>
+    </div>
+    <div class="btn-row">
+      <button type="button" class="btn btn-ghost" [disabled]="copying()" (click)="copyPrompt()">
+        {{ copying() ? 'Copiando...' : 'Copiar prompt' }}
+      </button>
+      <a class="btn btn-ghost" routerLink="/importacoes">Meus lotes</a>
+    </div>
+  </header>
+
+  @if (feedback()) {
+    <div class="alert alert-success" role="status">{{ feedback() }}</div>
+  }
+  @if (error()) {
+    <div class="alert alert-danger" role="alert">{{ error() }}</div>
+  }
+
+  <section class="card form-stack">
+    <div class="field">
+      <label for="json-files">Arquivos JSON da prova (aceita várias partes, ex.: 1–35 e 36–70)</label>
+      <input id="json-files" class="input" type="file" accept=".json,application/json" multiple (change)="onFilesSelected($event)" />
+    </div>
+
+    @if (files().length > 0) {
+      <ul class="file-list">
+        @for (f of files(); track $index) {
+          <li>
+            <span>{{ f.name }}</span>
+            <button type="button" class="btn btn-ghost btn-sm" (click)="removeFile($index)">Remover</button>
+          </li>
+        }
+      </ul>
+    } @else {
+      <div class="field">
+        <label for="json-paste">Ou cole o JSON aqui</label>
+        <textarea
+          id="json-paste"
+          class="input"
+          rows="7"
+          placeholder='{"formato": "blue-fox-concursos/v1", ...}'
+          [ngModel]="pastedJson()"
+          (ngModelChange)="pastedJson.set($event); preview.set(null)"
+        ></textarea>
+      </div>
+    }
+
+    <div class="btn-row">
+      <button type="button" class="btn btn-primary" [disabled]="validating()" (click)="runPreview()">
+        {{ validating() ? 'Validando...' : 'Validar e pré-visualizar' }}
+      </button>
+      @if (files().length > 0 || pastedJson()) {
+        <button type="button" class="btn btn-ghost" (click)="clearAll()">Limpar</button>
+      }
+    </div>
+  </section>
+
+  @if (preview(); as p) {
+    @if (!p.valid) {
+      <section class="card">
+        <h2>Erros encontrados ({{ p.errors.length }})</h2>
+        <ul class="error-list">
+          @for (err of p.errors; track $index) {
+            <li>{{ err }}</li>
+          }
+        </ul>
+      </section>
+    } @else {
+      @if (p.warnings.length > 0) {
+        <div class="alert alert-warning">
+          <strong>Avisos ({{ p.warnings.length }}):</strong>
+          <ul class="warn-list">
+            @for (w of p.warnings; track $index) {
+              <li>{{ w }}</li>
+            }
+          </ul>
+        </div>
+      }
+
+      @if (p.exam; as ex) {
+        <section class="card preview-block">
+          <h2>Prova</h2>
+          <p>
+            <strong>{{ ex.boardName }} · {{ ex.agencyName }} {{ ex.year }}</strong> — {{ ex.contestName }}<br />
+            <span class="muted">{{ ex.positionName }}@if (ex.specialty) { · {{ ex.specialty }} } · Prova {{ ex.code }}</span>
+          </p>
+          <div class="badge-row">
+            <span class="badge badge-brand">{{ ex.questionType === 'TRUE_FALSE' ? 'Certo/Errado' : 'Múltipla escolha' }}</span>
+            <span class="badge" [class.badge-warning]="ex.answerKeyStatus === 'PRELIMINARY'" [class.badge-success]="ex.answerKeyStatus === 'FINAL'">
+              Gabarito {{ ex.answerKeyStatus === 'FINAL' ? 'definitivo' : 'preliminar' }}
+            </span>
+            @if (ex.willCreate.exam) {
+              <span class="badge badge-brand">Prova será criada nos cadastros</span>
+            } @else {
+              <span class="badge badge-success">Prova já cadastrada</span>
+            }
+          </div>
+        </section>
+      }
+
+      <section class="card summary-grid">
+        <div><strong>{{ p.summary.total }}</strong><span>Questões no arquivo</span></div>
+        <div><strong>{{ p.summary.newCount }}</strong><span>Novas</span></div>
+        <div><strong>{{ p.summary.linkedCount }}</strong><span>Duplicatas vinculadas</span></div>
+        <div><strong>{{ p.summary.updatedCount }}</strong><span>Gabaritos alterados</span></div>
+        <div><strong>{{ p.summary.needsImageCount }}</strong><span>Com imagem pendente</span></div>
+        <div><strong>{{ p.summary.newTopicsCount }}</strong><span>Temas novos</span></div>
+      </section>
+
+      @if (p.isAnswerKeyUpdate) {
+        <section class="card">
+          <h2>Diferenças do gabarito definitivo ({{ p.answerKeyDiffs.length }})</h2>
+          @if (p.answerKeyDiffs.length === 0) {
+            <p class="muted">Nenhuma resposta ou anulação mudou em relação ao preliminar.</p>
+          } @else {
+            <ul class="diff-list">
+              @for (d of p.answerKeyDiffs; track d.questionId) {
+                <li>
+                  <strong>Questão {{ d.number }}:</strong>
+                  {{ d.previousAnnulled ? 'Anulada' : (d.previousAnswer ?? '—') }}
+                  →
+                  <strong>{{ d.newAnnulled ? 'Anulada' : (d.newAnswer ?? '—') }}</strong>
+                </li>
+              }
+            </ul>
+          }
+        </section>
+      }
+
+      @if (p.summary.newTopicsCount > 0) {
+        <section class="card">
+          <h2>Temas novos que serão criados ({{ p.summary.newTopicsCount }})</h2>
+          <ul class="topic-list">
+            @for (t of p.topics; track t.path) {
+              @if (t.isNew) {
+                <li>{{ t.path }}</li>
+              }
+            }
+          </ul>
+        </section>
+      }
+
+      <section class="card">
+        <h2>Prévia das questões</h2>
+        <ul class="q-preview-list">
+          @for (q of p.questions; track q.number) {
+            <li>
+              <div class="q-head">
+                <strong>#{{ q.number }}</strong>
+                <span class="badge" [class.badge-success]="q.action === 'create'" [class.badge-brand]="q.action === 'link'" [class.badge-warning]="q.action === 'update'">
+                  @switch (q.action) {
+                    @case ('create') { Nova }
+                    @case ('link') { Vincular existente }
+                    @case ('update') { Atualizar gabarito }
+                    @case ('unchanged') { Sem alteração }
+                  }
+                </span>
+                <span class="badge badge-brand">Gab: {{ q.annulled ? 'Anulada' : (q.answer ?? '—') }}</span>
+                @if (q.needsImage) {
+                  <span class="badge badge-warning">Imagem pág. {{ q.pdfPage ?? '?' }}</span>
+                }
+                @if (q.confidence === 'baixa') {
+                  <span class="badge badge-danger">Confiança baixa</span>
+                }
+              </div>
+              <p class="muted small">{{ q.statementPreview }}</p>
+            </li>
+          }
+        </ul>
+      </section>
+
+      <div class="confirm-bar">
+        <button type="button" class="btn btn-primary" [disabled]="submitting()" (click)="confirmImport()">
+          {{ submitting() ? 'Importando...' : 'Confirmar importação' }}
+        </button>
+      </div>
+    }
+  }
+</div>
