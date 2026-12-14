@@ -1,0 +1,211 @@
+<div class="page">
+  @if (error()) {
+    <div class="alert alert-danger" role="alert">{{ error() }}</div>
+  }
+
+  @if (loading()) {
+    <p class="muted">Carregando simulado...</p>
+  } @else if (detail(); as d) {
+    @if (d.status === 'IN_PROGRESS') {
+      <header class="play-bar card">
+        <div>
+          <strong>{{ d.examLabel ?? 'Simulado personalizado' }}</strong>
+          <div class="muted small">
+            Questão {{ currentIndex() + 1 }} de {{ d.totalQuestions }} · {{ d.answeredCount }} respondidas
+          </div>
+        </div>
+        <div class="bar-actions">
+          <span class="badge badge-brand" aria-label="Tempo decorrido">
+            {{ formatDuration(elapsedSec()) }}@if (d.durationMin) { / {{ d.durationMin }} min }
+          </span>
+          <button type="button" class="btn btn-primary btn-sm" [disabled]="finishing()" (click)="finish()">
+            {{ finishing() ? 'Finalizando...' : 'Finalizar' }}
+          </button>
+        </div>
+      </header>
+
+      <nav class="nav-strip card" aria-label="Navegação por questão">
+        @for (q of d.questions; track q.questionId; let i = $index) {
+          <button
+            type="button"
+            class="num-pill"
+            [class.current]="i === currentIndex()"
+            [class.answered]="q.selectedAnswer !== null"
+            [class.flagged]="q.flaggedForReview"
+            [class.annulled]="q.annulled"
+            (click)="goTo(i)"
+          >
+            {{ q.examNumber ?? q.order }}
+          </button>
+        }
+      </nav>
+
+      @if (currentQuestion(); as q) {
+        <article class="card question-box">
+          <div class="q-meta">
+            <strong>Questão {{ q.examNumber ?? q.order }}</strong>
+            @if (q.primaryTopic) {
+              <span class="badge badge-brand">{{ q.primaryTopic.name }}</span>
+            }
+            @if (q.annulled) {
+              <span class="badge badge-warning">Anulada</span>
+            }
+            <button type="button" class="btn btn-ghost btn-sm" (click)="toggleFlag()">
+              {{ q.flaggedForReview ? 'Marcada para revisar' : 'Revisar depois' }}
+            </button>
+          </div>
+
+          @if (q.baseText) {
+            <details class="base-text">
+              <summary>{{ q.baseText.title || 'Texto-base' }}</summary>
+              <app-markdown [text]="q.baseText.content" />
+            </details>
+          }
+
+          <app-markdown [text]="q.statement" />
+
+          @if (!q.annulled) {
+            @if (q.type === 'MULTIPLE_CHOICE') {
+              <div class="options-stack" role="radiogroup" aria-label="Alternativas">
+                @for (alt of q.alternatives; track alt.letter) {
+                  <button
+                    type="button"
+                    class="option-btn"
+                    [class.selected]="q.selectedAnswer === alt.letter"
+                    [class.correct]="q.revealed && q.answer === alt.letter"
+                    [class.wrong]="q.revealed && q.selectedAnswer === alt.letter && q.answer !== alt.letter"
+                    (click)="selectAnswer(alt.letter)"
+                  >
+                    <span class="letter">{{ alt.letter }}</span>
+                    <app-markdown [text]="alt.text" />
+                  </button>
+                }
+              </div>
+            } @else {
+              <div class="tf-row" role="radiogroup" aria-label="Certo ou Errado">
+                <button
+                  type="button"
+                  class="option-btn"
+                  [class.selected]="q.selectedAnswer === 'C'"
+                  [class.correct]="q.revealed && q.answer === 'C'"
+                  [class.wrong]="q.revealed && q.selectedAnswer === 'C' && q.answer !== 'C'"
+                  (click)="selectAnswer('C')"
+                >
+                  <span class="letter">C</span>
+                  <span>Certo</span>
+                </button>
+                <button
+                  type="button"
+                  class="option-btn"
+                  [class.selected]="q.selectedAnswer === 'E'"
+                  [class.correct]="q.revealed && q.answer === 'E'"
+                  [class.wrong]="q.revealed && q.selectedAnswer === 'E' && q.answer !== 'E'"
+                  (click)="selectAnswer('E')"
+                >
+                  <span class="letter">E</span>
+                  <span>Errado</span>
+                </button>
+              </div>
+            }
+          }
+
+          @if (q.revealed) {
+            <div class="alert" [class.alert-success]="q.isCorrect" [class.alert-danger]="q.isCorrect === false">
+              <strong>{{ q.isCorrect ? 'Acertou!' : 'Errou.' }}</strong> Gabarito: <strong>{{ q.answer }}</strong>
+              @if (q.explanation) {
+                <app-markdown [text]="q.explanation" />
+              }
+            </div>
+          }
+
+          <div class="q-footer">
+            <button type="button" class="btn btn-ghost" [disabled]="currentIndex() === 0" (click)="goTo(currentIndex() - 1)">
+              Anterior
+            </button>
+            <span class="muted small hint">Atalhos: {{ q.type === 'TRUE_FALSE' ? 'C / E' : 'A–E' }} e setas ← →</span>
+            <button type="button" class="btn btn-primary" [disabled]="currentIndex() >= d.questions.length - 1" (click)="goTo(currentIndex() + 1)">
+              Próxima
+            </button>
+          </div>
+        </article>
+      }
+    } @else {
+      <header class="page-head">
+        <div>
+          <h1>Resultado do simulado</h1>
+          <p class="muted">{{ d.examLabel ?? 'Simulado personalizado' }} · Tempo total: {{ formatDuration(d.totalTimeSec) }}</p>
+        </div>
+        <div class="bar-actions">
+          @if (d.wrongCount > 0) {
+            <button type="button" class="btn btn-primary" [disabled]="retrying()" (click)="retryWrong()">
+              {{ retrying() ? 'Criando...' : 'Refazer só as que errei' }}
+            </button>
+          }
+          <a class="btn btn-ghost" routerLink="/simulados">Novo simulado</a>
+        </div>
+      </header>
+
+      <section class="card summary-grid">
+        <div><strong>{{ d.score }}</strong><span>Nota{{ d.trueFalsePenalty ? ' (com penalidade)' : '' }}</span></div>
+        <div><strong>{{ d.correctCount }}</strong><span>Acertos</span></div>
+        <div><strong>{{ d.wrongCount }}</strong><span>Erros</span></div>
+        <div><strong>{{ d.blankCount }}</strong><span>Em branco</span></div>
+        <div><strong>{{ d.annulledCount }}</strong><span>Anuladas</span></div>
+      </section>
+
+      @if (d.topicBreakdown.length > 0) {
+        <section class="card">
+          <h2>Desempenho por tema</h2>
+          <ul class="topic-stats">
+            @for (t of d.topicBreakdown; track t.topicName) {
+              <li>
+                <div>
+                  <strong>{{ t.topicName }}</strong>
+                  <span class="muted small"> · {{ t.rootName }}</span>
+                </div>
+                <div class="badge-row">
+                  <span class="muted small">{{ t.correct }}/{{ t.total }}</span>
+                  <span class="badge" [class.badge-success]="t.accuracyPct >= 70" [class.badge-warning]="t.accuracyPct >= 40 && t.accuracyPct < 70" [class.badge-danger]="t.accuracyPct < 40">
+                    {{ t.accuracyPct }}%
+                  </span>
+                </div>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      <section class="card">
+        <h2>Revisão das questões</h2>
+        <div class="review-stack">
+          @for (q of d.questions; track q.questionId) {
+            <article class="review-item">
+              <div class="q-meta">
+                <strong>Questão {{ q.examNumber ?? q.order }}</strong>
+                @if (q.annulled) {
+                  <span class="badge badge-warning">Anulada</span>
+                } @else if (q.isCorrect === true) {
+                  <span class="badge badge-success">Acertou</span>
+                } @else if (q.isCorrect === false) {
+                  <span class="badge badge-danger">Errou</span>
+                } @else {
+                  <span class="badge">Em branco</span>
+                }
+                <span class="badge badge-brand">
+                  Sua: {{ q.selectedAnswer ?? '—' }} · Gabarito: {{ q.annulled ? 'Anulada' : (q.answer ?? '—') }}
+                </span>
+              </div>
+              <app-markdown [text]="q.statement" />
+              @if (q.explanation) {
+                <div class="explanation">
+                  <strong>Comentário:</strong>
+                  <app-markdown [text]="q.explanation" />
+                </div>
+              }
+            </article>
+          }
+        </div>
+      </section>
+    }
+  }
+</div>

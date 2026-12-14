@@ -4,7 +4,7 @@ export interface NavItem {
   label: string;
   path: string;
   /** Nome do ícone em ICONS (app-shell.html). */
-  icon: 'home' | 'catalog' | 'topics' | 'questions' | 'import' | 'batches' | 'users';
+  icon: 'home' | 'practice' | 'catalog' | 'topics' | 'questions' | 'import' | 'batches' | 'users';
   /** Só aparece para quem tem um destes papéis. */
   roles: readonly string[];
 }
@@ -15,6 +15,7 @@ export interface NavItem {
  */
 export const NAV_ITEMS: NavItem[] = [
   { label: 'Início', path: '/inicio', icon: 'home', roles: QUIZ_ACCESS_ROLES },
+  { label: 'Simulados', path: '/simulados', icon: 'practice', roles: QUIZ_ACCESS_ROLES },
   { label: 'Questões', path: '/admin/questoes', icon: 'questions', roles: CATALOG_EDIT_ROLES },
   { label: 'Importar', path: '/importar', icon: 'import', roles: QUIZ_IMPORT_ROLES },
   { label: 'Lotes', path: '/admin/lotes', icon: 'batches', roles: [KeycloakRole.QUIZ_ADMIN] },

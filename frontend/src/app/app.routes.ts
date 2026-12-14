@@ -20,6 +20,16 @@ export const routes: Routes = [
         loadComponent: () => import('./features/pages/inicio/inicio').then((m) => m.InicioPage),
       },
       {
+        path: 'simulados',
+        title: 'Simulados · Blue Fox Concursos',
+        loadComponent: () => import('./features/pages/simulados/simulados').then((m) => m.SimuladosPage),
+      },
+      {
+        path: 'simulados/:id',
+        title: 'Simulado · Blue Fox Concursos',
+        loadComponent: () => import('./features/pages/simulados/play/simulado-play').then((m) => m.SimuladoPlayPage),
+      },
+      {
         // Editor e admin (arquivar/excluir só o admin, controlado na tela e no backend)
         path: 'admin/cadastros',
         title: 'Cadastros · Blue Fox Concursos',
