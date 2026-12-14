@@ -17,7 +17,9 @@ model Topic {
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
 
-  questions QuestionTopic[]
+  questions                    QuestionTopic[]
+  suggestions                  TopicSuggestion[] @relation("SuggestionTargetTopic")
+  newTopicChildrenSuggestions  TopicSuggestion[] @relation("SuggestionNewTopicParent")
 
   @@index([parentId])
   @@map("topics")

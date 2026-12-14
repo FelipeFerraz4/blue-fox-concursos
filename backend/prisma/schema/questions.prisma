@@ -51,6 +51,8 @@ model Question {
   topics        QuestionTopic[]
   exams         ExamQuestion[]
   practiceItems PracticeQuestion[]
+  suggestions   TopicSuggestion[]
+  reports       QuestionReport[]
 
   @@index([fingerprint])
   @@index([status])
