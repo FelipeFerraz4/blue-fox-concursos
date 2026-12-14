@@ -13,6 +13,7 @@ import { TopicsModule } from './modules/topics/topics.module.js';
 import { QuestionsModule } from './modules/questions/questions.module.js';
 import { MediaModule } from './modules/media/media.module.js';
 import { ImportsModule } from './modules/imports/imports.module.js';
+import { PracticeModule } from './modules/practice/practice.module.js';
 
 @Module({
   imports: [
@@ -27,6 +28,7 @@ import { ImportsModule } from './modules/imports/imports.module.js';
     QuestionsModule,
     MediaModule,
     ImportsModule,
+    PracticeModule,
   ],
   providers: [
     // Tudo fechado por padrão: @Public() libera, @Roles(...) restringe

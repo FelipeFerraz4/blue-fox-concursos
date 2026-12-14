@@ -47,9 +47,10 @@ model Question {
   createdAt        DateTime       @default(now())
   updatedAt        DateTime       @updatedAt
 
-  alternatives Alternative[]
-  topics       QuestionTopic[]
-  exams        ExamQuestion[]
+  alternatives  Alternative[]
+  topics        QuestionTopic[]
+  exams         ExamQuestion[]
+  practiceItems PracticeQuestion[]
 
   @@index([fingerprint])
   @@index([status])

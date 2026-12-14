@@ -1,0 +1,62 @@
+// Simulados (fase 5): prova original (EXAM) ou personalizado por filtros (CUSTOM).
+
+enum PracticeMode {
+  EXAM
+  CUSTOM
+}
+
+enum CorrectionMode {
+  IMMEDIATE
+  END
+}
+
+enum PracticeStatus {
+  IN_PROGRESS
+  FINISHED
+}
+
+model PracticeExam {
+  id               String         @id @default(uuid())
+  userId           String
+  mode             PracticeMode
+  examId           String?
+  exam             Exam?          @relation(fields: [examId], references: [id], onDelete: SetNull)
+  filters          Json?
+  correctionMode   CorrectionMode @default(END)
+  trueFalsePenalty Boolean        @default(false)
+  durationMin      Int?
+  status           PracticeStatus @default(IN_PROGRESS)
+  score            Float?
+  correctCount     Int            @default(0)
+  wrongCount       Int            @default(0)
+  blankCount       Int            @default(0)
+  annulledCount    Int            @default(0)
+  startedAt        DateTime       @default(now())
+  finishedAt       DateTime?
+
+  questions PracticeQuestion[]
+
+  @@index([userId, status])
+  @@index([examId])
+  @@map("practice_exams")
+}
+
+model PracticeQuestion {
+  id               String       @id @default(uuid())
+  practiceExamId   String
+  practiceExam     PracticeExam @relation(fields: [practiceExamId], references: [id], onDelete: Cascade)
+  questionId       String
+  question         Question     @relation(fields: [questionId], references: [id], onDelete: Restrict)
+  order            Int
+  examNumber       Int?
+  selectedAnswer   String?
+  isCorrect        Boolean?
+  flaggedForReview Boolean      @default(false)
+  timeSpentSec     Int          @default(0)
+  answeredAt       DateTime?
+
+  @@unique([practiceExamId, order])
+  @@unique([practiceExamId, questionId])
+  @@index([questionId])
+  @@map("practice_questions")
+}
