@@ -68,6 +68,11 @@ describe('PracticeService', () => {
         fn({
           practiceQuestion: { update: updateQuestion },
           practiceExam: { update: updatePractice },
+          reviewItem: {
+            upsert: vi.fn().mockResolvedValue({}),
+            findUnique: vi.fn().mockResolvedValue(null),
+            update: vi.fn().mockResolvedValue({}),
+          },
         }),
       ),
     } as unknown as PrismaService;

@@ -53,6 +53,7 @@ model Question {
   practiceItems PracticeQuestion[]
   suggestions   TopicSuggestion[]
   reports       QuestionReport[]
+  reviewItems   ReviewItem[]
 
   @@index([fingerprint])
   @@index([status])

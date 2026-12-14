@@ -416,6 +416,10 @@ export class PracticeService {
         if (pq.isCorrect !== isCorrect) {
           await tx.practiceQuestion.update({ where: { id: pq.id }, data: { isCorrect } });
         }
+
+        if (isCorrect !== null) {
+          await updateReviewItem(tx, userId, pq.questionId, isCorrect);
+        }
       }
 
       const score = practice.trueFalsePenalty ? correctCount - wrongCount : correctCount;
@@ -554,4 +558,40 @@ function formatExamLabel(exam: {
   const code = exam.code ? `Prova ${exam.code}` : 'Prova';
   const spec = exam.position.specialty ? ` · ${exam.position.specialty}` : '';
   return `${exam.position.contest.board.acronym} · ${agency} ${exam.position.contest.year} · ${code}${spec}`;
+}
+
+const REVIEW_INTERVALS = [1, 3, 7, 15, 30] as const;
+
+async function updateReviewItem(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  questionId: string,
+  isCorrect: boolean,
+): Promise<void> {
+  const now = new Date();
+  if (!isCorrect) {
+    const nextReviewAt = new Date(now.getTime() + 1 * 86_400_000);
+    await tx.reviewItem.upsert({
+      where: { userId_questionId: { userId, questionId } },
+      update: { intervalDays: 1, consecutiveCorrect: 0, nextReviewAt },
+      create: { userId, questionId, intervalDays: 1, consecutiveCorrect: 0, nextReviewAt },
+    });
+    return;
+  }
+
+  const existing = await tx.reviewItem.findUnique({
+    where: { userId_questionId: { userId, questionId } },
+  });
+  if (!existing) return;
+
+  const nextStreak = existing.consecutiveCorrect + 1;
+  const nextInterval = REVIEW_INTERVALS[Math.min(nextStreak, REVIEW_INTERVALS.length - 1)];
+  await tx.reviewItem.update({
+    where: { id: existing.id },
+    data: {
+      consecutiveCorrect: nextStreak,
+      intervalDays: nextInterval,
+      nextReviewAt: new Date(now.getTime() + nextInterval * 86_400_000),
+    },
+  });
 }
