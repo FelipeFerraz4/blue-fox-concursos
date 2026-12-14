@@ -2,13 +2,14 @@ import { Component, HostListener, OnDestroy, OnInit, computed, inject, input, si
 import { Router, RouterLink } from '@angular/router';
 import { PracticeService } from '../../../../core/services/practice/practice.service';
 import { MarkdownView } from '../../../../shared/components/general/markdown/markdown';
+import { QuestionComments } from '../../../../shared/components/general/question-comments/question-comments';
 import { ReportQuestionDialog } from '../../../../shared/components/general/report-question-dialog/report-question-dialog';
 import { SuggestTopicDialog } from '../../../../shared/components/general/suggest-topic-dialog/suggest-topic-dialog';
 import type { PracticeDetail, PracticeQuestionItem } from '../../../../shared/model/types/practice.model';
 
 @Component({
   selector: 'app-simulado-play-page',
-  imports: [RouterLink, MarkdownView, SuggestTopicDialog, ReportQuestionDialog],
+  imports: [RouterLink, MarkdownView, QuestionComments, SuggestTopicDialog, ReportQuestionDialog],
   templateUrl: './simulado-play.html',
   styleUrl: './simulado-play.css',
 })

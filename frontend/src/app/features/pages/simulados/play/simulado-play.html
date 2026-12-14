@@ -118,6 +118,7 @@
                 <app-markdown [text]="q.explanation" />
               }
             </div>
+            <app-question-comments [questionId]="q.questionId" />
           }
 
           <div class="q-footer">
@@ -206,6 +207,7 @@
                   <app-markdown [text]="q.explanation" />
                 </div>
               }
+              <app-question-comments [questionId]="q.questionId" />
             </article>
           }
         </div>
