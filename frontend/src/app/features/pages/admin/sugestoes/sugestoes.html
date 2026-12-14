@@ -1,0 +1,49 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h1>Sugestões de tema</h1>
+      <p class="lead">Aprove, rejeite ou desfaça aplicações automáticas de temas nas questões.</p>
+    </div>
+    <a class="btn btn-ghost" routerLink="/admin/configuracoes">Configurações</a>
+  </header>
+
+  @if (error()) {
+    <div class="alert alert-danger" role="alert">{{ error() }}</div>
+  }
+
+  <div class="tab-row">
+    <button type="button" class="btn btn-sm" [class.btn-primary]="filter() === 'PENDING'" [class.btn-ghost]="filter() !== 'PENDING'" (click)="setFilter('PENDING')">Pendentes</button>
+    <button type="button" class="btn btn-sm" [class.btn-primary]="filter() === 'AUTO_APPROVED'" [class.btn-ghost]="filter() !== 'AUTO_APPROVED'" (click)="setFilter('AUTO_APPROVED')">Aplicadas auto</button>
+    <button type="button" class="btn btn-sm" [class.btn-primary]="filter() === ''" [class.btn-ghost]="filter() !== ''" (click)="setFilter('')">Todas</button>
+  </div>
+
+  @if (loading()) {
+    <p class="muted">Carregando sugestões...</p>
+  } @else if (items().length === 0) {
+    <div class="card"><p class="muted">Nenhuma sugestão neste filtro.</p></div>
+  } @else {
+    <div class="list">
+      @for (s of items(); track s.id) {
+        <article class="card item-card">
+          <div class="item-head">
+            <strong>{{ actionLabel(s) }}</strong>
+            <span class="badge" [class.badge-warning]="s.status === 'PENDING'" [class.badge-success]="s.status === 'APPROVED' || s.status === 'AUTO_APPROVED'" [class.badge-danger]="s.status === 'REJECTED'">
+              {{ statusLabel(s.status) }}
+            </span>
+          </div>
+          <p class="muted small">{{ s.questionPreview }}</p>
+          <div class="actions">
+            <a class="btn btn-ghost btn-sm" [routerLink]="['/admin/questoes', s.questionId]">Abrir questão</a>
+            @if (s.status === 'PENDING') {
+              <button type="button" class="btn btn-primary btn-sm" [disabled]="busyId() === s.id" (click)="approve(s.id)">Aprovar</button>
+              <button type="button" class="btn btn-danger btn-sm" [disabled]="busyId() === s.id" (click)="reject(s.id)">Rejeitar</button>
+            }
+            @if (s.status === 'AUTO_APPROVED' || s.status === 'APPROVED') {
+              <button type="button" class="btn btn-ghost btn-sm" [disabled]="busyId() === s.id" (click)="undo(s.id)">Desfazer</button>
+            }
+          </div>
+        </article>
+      }
+    </div>
+  }
+</div>

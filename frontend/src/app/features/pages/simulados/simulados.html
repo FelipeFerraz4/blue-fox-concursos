@@ -54,7 +54,7 @@
     } @else {
       <div class="field">
         <span class="field-label">Temas (opcional — inclui subtemas)</span>
-        <app-topic-picker [selectedId]="null" placeholder="Adicionar tema ao filtro..." (picked)="addTopic($event)" />
+        <app-topic-picker placeholder="Adicionar tema ao filtro..." (picked)="addTopic($event.id)" />
         @if (selectedTopicIds().length > 0) {
           <div class="chip-row">
             @for (tid of selectedTopicIds(); track tid) {

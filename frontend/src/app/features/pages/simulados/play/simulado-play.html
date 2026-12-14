@@ -53,6 +53,8 @@
             <button type="button" class="btn btn-ghost btn-sm" (click)="toggleFlag()">
               {{ q.flaggedForReview ? 'Marcada para revisar' : 'Revisar depois' }}
             </button>
+            <button type="button" class="btn btn-ghost btn-sm" (click)="suggestDialog.open(q.questionId)">Sugerir tema</button>
+            <button type="button" class="btn btn-ghost btn-sm" (click)="reportDialog.open(q.questionId)">Relatar problema</button>
           </div>
 
           @if (q.baseText) {
@@ -194,6 +196,8 @@
                 <span class="badge badge-brand">
                   Sua: {{ q.selectedAnswer ?? '—' }} · Gabarito: {{ q.annulled ? 'Anulada' : (q.answer ?? '—') }}
                 </span>
+                <button type="button" class="btn btn-ghost btn-sm" (click)="suggestDialog.open(q.questionId)">Sugerir tema</button>
+                <button type="button" class="btn btn-ghost btn-sm" (click)="reportDialog.open(q.questionId)">Relatar problema</button>
               </div>
               <app-markdown [text]="q.statement" />
               @if (q.explanation) {
@@ -209,3 +213,6 @@
     }
   }
 </div>
+
+<app-suggest-topic-dialog #suggestDialog />
+<app-report-question-dialog #reportDialog />

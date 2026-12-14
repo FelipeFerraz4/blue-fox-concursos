@@ -94,6 +94,32 @@ export const routes: Routes = [
         loadComponent: () => import('./features/pages/admin/lotes/lotes').then((m) => m.AdminLotesPage),
       },
       {
+        path: 'meus-relatos',
+        title: 'Meus relatos · Blue Fox Concursos',
+        loadComponent: () => import('./features/pages/meus-relatos/meus-relatos').then((m) => m.MeusRelatosPage),
+      },
+      {
+        path: 'admin/sugestoes',
+        title: 'Sugestões · Blue Fox Concursos',
+        canActivate: [authGuard],
+        data: { roles: [KeycloakRole.QUIZ_ADMIN] },
+        loadComponent: () => import('./features/pages/admin/sugestoes/sugestoes').then((m) => m.AdminSugestoesPage),
+      },
+      {
+        path: 'admin/relatos',
+        title: 'Relatos · Blue Fox Concursos',
+        canActivate: [authGuard],
+        data: { roles: [KeycloakRole.QUIZ_ADMIN] },
+        loadComponent: () => import('./features/pages/admin/relatos/relatos').then((m) => m.AdminRelatosPage),
+      },
+      {
+        path: 'admin/configuracoes',
+        title: 'Configurações · Blue Fox Concursos',
+        canActivate: [authGuard],
+        data: { roles: [KeycloakRole.QUIZ_ADMIN] },
+        loadComponent: () => import('./features/pages/admin/configuracoes/configuracoes').then((m) => m.AdminConfiguracoesPage),
+      },
+      {
         // Só o admin do app (a rota repete o guard com o papel próprio; o backend também recusa)
         path: 'admin/usuarios',
         title: 'Usuários · Blue Fox Concursos',
