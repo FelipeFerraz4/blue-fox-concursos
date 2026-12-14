@@ -10,12 +10,14 @@ enum QuestionStatus {
 
 // Texto ou figura compartilhado por várias questões (ex.: "Texto I" de Português)
 model BaseText {
-  id        String   @id @default(uuid())
-  title     String?
-  content   String
-  source    String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id         String   @id @default(uuid())
+  title      String?
+  content    String
+  source     String?
+  needsImage Boolean  @default(false)
+  pdfPage    Int?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 
   questions Question[]
 
@@ -23,22 +25,27 @@ model BaseText {
 }
 
 model Question {
-  id          String         @id @default(uuid())
-  type        QuestionType
-  statement   String
-  baseTextId  String?
-  baseText    BaseText?      @relation(fields: [baseTextId], references: [id], onDelete: Restrict)
+  id               String         @id @default(uuid())
+  type             QuestionType
+  statement        String
+  baseTextId       String?
+  baseText         BaseText?      @relation(fields: [baseTextId], references: [id], onDelete: Restrict)
   // Letra (A–E) na múltipla escolha; "C" ou "E" no certo/errado; null só se anulada
-  answer      String?
-  annulled    Boolean        @default(false)
-  explanation String?
-  status      QuestionStatus @default(PENDING)
+  answer           String?
+  annulled         Boolean        @default(false)
+  explanation      String?
+  status           QuestionStatus @default(PENDING)
   // sha256 do enunciado + alternativas normalizados (sem acento, caixa e espaços): detecta duplicata
-  fingerprint String
-  createdById String // keycloakId de quem criou
-  batchId     String? // lote de importação (fase 4)
-  createdAt   DateTime       @default(now())
-  updatedAt   DateTime       @updatedAt
+  fingerprint      String
+  createdById      String // keycloakId de quem criou
+  batchId          String? // lote de importação (fase 4)
+  batch            ImportBatch?   @relation(fields: [batchId], references: [id], onDelete: SetNull)
+  needsImage       Boolean        @default(false)
+  pdfPage          Int?
+  importConfidence String? // alta | media | baixa
+  importNotes      String?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
 
   alternatives Alternative[]
   topics       QuestionTopic[]
@@ -46,6 +53,7 @@ model Question {
 
   @@index([fingerprint])
   @@index([status])
+  @@index([batchId])
   @@map("questions")
 }
 

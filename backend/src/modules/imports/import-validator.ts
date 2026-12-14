@@ -1,0 +1,288 @@
+import type { ImportPayloadV1, ImportQuestionV1 } from './imports.types.js';
+
+const EXAM_TYPES = new Set(['MULTIPLA_ESCOLHA', 'CERTO_ERRADO']);
+const ANSWER_KEY_TYPES = new Set(['PRELIMINAR', 'DEFINITIVO']);
+const CONFIDENCE_LEVELS = new Set(['alta', 'media', 'baixa']);
+const LETTERS = ['A', 'B', 'C', 'D', 'E'] as const;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function asNonEmptyString(value: unknown): string | null {
+  return typeof value === 'string' && value.trim().length > 0 ? value.trim() : null;
+}
+
+/**
+ * Junta uma ou mais partes JSON da mesma prova em um único payload `blue-fox-concursos/v1`.
+ * Aceita partes divididas (ex.: questões 1–35 e 36–70) desde que tenham o mesmo `numeroProva` e `tipo`.
+ */
+export function mergeImportParts(parts: unknown[]): { payload: ImportPayloadV1 | null; errors: string[] } {
+  if (!Array.isArray(parts) || parts.length === 0) {
+    return { payload: null, errors: ['Envie pelo menos um arquivo JSON de prova.'] };
+  }
+
+  const errors: string[] = [];
+  let base: ImportPayloadV1 | null = null;
+  const seenRefs = new Map<string, string>();
+
+  for (let idx = 0; idx < parts.length; idx++) {
+    const partLabel = parts.length > 1 ? `Parte ${idx + 1}: ` : '';
+    const raw = parts[idx];
+    if (!isRecord(raw)) {
+      errors.push(`${partLabel}o conteúdo precisa ser um objeto JSON.`);
+      continue;
+    }
+
+    if (raw['formato'] !== 'blue-fox-concursos/v1') {
+      errors.push(`${partLabel}"formato" deve ser "blue-fox-concursos/v1".`);
+    }
+
+    const prova = raw['prova'];
+    if (!isRecord(prova)) {
+      errors.push(`${partLabel}falta o objeto "prova".`);
+      continue;
+    }
+
+    const partCopy = structuredClone(raw) as unknown as ImportPayloadV1;
+    partCopy.textosBase = Array.isArray(partCopy.textosBase) ? partCopy.textosBase : [];
+    partCopy.questoes = Array.isArray(partCopy.questoes) ? partCopy.questoes : [];
+
+    if (!base) {
+      base = partCopy;
+      for (const bt of base.textosBase ?? []) {
+        if (bt?.ref) seenRefs.set(bt.ref, bt.conteudo ?? '');
+      }
+      continue;
+    }
+
+    const partExamCode = typeof prova['numeroProva'] === 'string' ? prova['numeroProva'] : '';
+    if (partExamCode !== (base.prova?.numeroProva ?? '')) {
+      errors.push(`${partLabel}é de outra prova (numeroProva diferente).`);
+    }
+    if (prova['tipo'] !== base.prova?.tipo) {
+      errors.push(`${partLabel}tem "tipo" diferente da primeira parte.`);
+    }
+
+    for (const bt of partCopy.textosBase) {
+      if (!bt?.ref) {
+        base.textosBase!.push(bt);
+        continue;
+      }
+      const existingContent = seenRefs.get(bt.ref);
+      if (existingContent === undefined) {
+        seenRefs.set(bt.ref, bt.conteudo ?? '');
+        base.textosBase!.push(bt);
+      } else if (existingContent !== (bt.conteudo ?? '')) {
+        errors.push(`${partLabel}textosBase com ref "${bt.ref}" repetida com conteúdo diferente.`);
+      }
+    }
+
+    base.questoes.push(...partCopy.questoes);
+  }
+
+  if (base) {
+    base.questoes.sort((a, b) => (a?.numero ?? 0) - (b?.numero ?? 0));
+  }
+
+  return { payload: base, errors };
+}
+
+/**
+ * Valida o payload completo com mensagens em português (espelhando `v1.json` e `validar.py`).
+ */
+export function validateImportPayload(payload: ImportPayloadV1): { errors: string[]; warnings: string[] } {
+  const errors: string[] = [];
+  const warnings: string[] = [];
+
+  if (payload.formato !== 'blue-fox-concursos/v1') {
+    errors.push('"formato" deve ser "blue-fox-concursos/v1".');
+  }
+
+  const prova = payload.prova;
+  if (!isRecord(prova)) {
+    errors.push('Falta o objeto "prova".');
+    return { errors, warnings };
+  }
+
+  const requiredExamFields = ['banca', 'orgao', 'concurso', 'numeroProva', 'cargo'] as const;
+  for (const field of requiredExamFields) {
+    if (!asNonEmptyString(prova[field])) {
+      errors.push(`prova: falta "${field}".`);
+    }
+  }
+
+  if (typeof prova.ano !== 'number' || !Number.isInteger(prova.ano) || prova.ano < 1950 || prova.ano > 2100) {
+    errors.push('prova: "ano" deve ser um inteiro entre 1950 e 2100.');
+  }
+
+  if (prova.data !== undefined && prova.data !== null) {
+    if (typeof prova.data !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(prova.data)) {
+      errors.push('prova: "data" deve estar no formato YYYY-MM-DD ou null.');
+    }
+  }
+
+  if (!EXAM_TYPES.has(prova.tipo)) {
+    errors.push('prova: "tipo" deve ser MULTIPLA_ESCOLHA ou CERTO_ERRADO.');
+  }
+
+  if (!ANSWER_KEY_TYPES.has(prova.gabaritoTipo)) {
+    errors.push('prova: "gabaritoTipo" deve ser PRELIMINAR ou DEFINITIVO.');
+  } else if (prova.gabaritoTipo === 'PRELIMINAR') {
+    warnings.push('Gabarito PRELIMINAR: lembre de atualizar quando sair o definitivo.');
+  }
+
+  if (prova.duracaoMin !== undefined && prova.duracaoMin !== null) {
+    if (typeof prova.duracaoMin !== 'number' || !Number.isInteger(prova.duracaoMin) || prova.duracaoMin < 1) {
+      errors.push('prova: "duracaoMin" deve ser um inteiro positivo ou null.');
+    }
+  }
+
+  const baseTextRefs = new Set<string>();
+  const baseTexts = payload.textosBase ?? [];
+  for (const bt of baseTexts) {
+    if (!isRecord(bt)) {
+      errors.push('textosBase: cada item deve ser um objeto.');
+      continue;
+    }
+    const ref = asNonEmptyString(bt.ref);
+    if (!ref) {
+      errors.push('textosBase: item sem "ref".');
+      continue;
+    }
+    if (baseTextRefs.has(ref)) {
+      errors.push(`textosBase: ref "${ref}" repetida.`);
+    }
+    baseTextRefs.add(ref);
+    if (!asNonEmptyString(bt.conteudo)) {
+      errors.push(`textosBase "${ref}": "conteudo" vazio.`);
+    }
+  }
+
+  const questoes = payload.questoes ?? [];
+  if (!Array.isArray(questoes) || questoes.length === 0) {
+    errors.push('Nenhuma questão encontrada em "questoes".');
+    return { errors, warnings };
+  }
+
+  const seenNumbers = new Set<number>();
+  const duplicateNumbers = new Set<number>();
+  for (const q of questoes) {
+    if (typeof q?.numero === 'number' && Number.isInteger(q.numero) && q.numero >= 1) {
+      if (seenNumbers.has(q.numero)) duplicateNumbers.add(q.numero);
+      seenNumbers.add(q.numero);
+    } else {
+      errors.push('Existe questão com "numero" inválido (deve ser inteiro >= 1).');
+    }
+  }
+
+  if (duplicateNumbers.size > 0) {
+    errors.push(`Questões repetidas: ${[...duplicateNumbers].sort((a, b) => a - b).join(', ')}.`);
+  }
+
+  if (seenNumbers.size > 0) {
+    const sorted = [...seenNumbers].sort((a, b) => a - b);
+    const missing: number[] = [];
+    for (let n = sorted[0]; n <= sorted[sorted.length - 1]; n++) {
+      if (!seenNumbers.has(n)) missing.push(n);
+    }
+    if (missing.length > 0) {
+      errors.push(`Numeração com buracos — faltam as questões: ${missing.join(', ')}.`);
+    }
+  }
+
+  for (const q of questoes) {
+    validateQuestion(q, prova.tipo, baseTextRefs, errors, warnings);
+  }
+
+  return { errors, warnings };
+}
+
+function validateQuestion(
+  q: ImportQuestionV1,
+  examType: string,
+  baseTextRefs: Set<string>,
+  errors: string[],
+  warnings: string[],
+): void {
+  const n = q?.numero ?? '?';
+
+  if (!asNonEmptyString(q?.enunciado)) {
+    errors.push(`Questão ${n}: enunciado vazio.`);
+  } else if (/\s\(?(A)\)\s+\S/.test(q.enunciado) && examType === 'MULTIPLA_ESCOLHA') {
+    warnings.push(`Questão ${n}: enunciado parece terminar com alternativa "(A)" colada — confira.`);
+  }
+
+  let validOptions = new Set<string>();
+  if (examType === 'CERTO_ERRADO') {
+    if (q.alternativas !== null && q.alternativas !== undefined) {
+      errors.push(`Questão ${n}: em CERTO_ERRADO, "alternativas" deve ser null.`);
+    }
+    validOptions = new Set(['C', 'E']);
+  } else {
+    const alt = q.alternativas;
+    if (!isRecord(alt) || Object.keys(alt).length < 2) {
+      errors.push(`Questão ${n}: alternativas ausentes ou incompletas (mínimo 2).`);
+    } else {
+      const keys = Object.keys(alt);
+      const invalidKeys = keys.filter((k) => !LETTERS.includes(k as (typeof LETTERS)[number]));
+      if (invalidKeys.length > 0) {
+        errors.push(`Questão ${n}: letras de alternativa inválidas (${invalidKeys.join(', ')}).`);
+      }
+      // Garante A.. sem pular letra
+      for (let i = 0; i < keys.length; i++) {
+        if (!Object.prototype.hasOwnProperty.call(alt, LETTERS[i])) {
+          errors.push(`Questão ${n}: alternativas devem seguir A, B, C... sem pular letras.`);
+          break;
+        }
+      }
+      for (const [k, v] of Object.entries(alt)) {
+        if (!asNonEmptyString(v)) {
+          errors.push(`Questão ${n}: alternativa ${k} está vazia.`);
+        }
+      }
+      validOptions = new Set(keys);
+    }
+  }
+
+  if (typeof q.anulada !== 'boolean') {
+    errors.push(`Questão ${n}: "anulada" deve ser true ou false.`);
+  } else if (!q.anulada) {
+    if (!q.gabarito || !validOptions.has(q.gabarito)) {
+      errors.push(`Questão ${n}: gabarito ${JSON.stringify(q.gabarito)} não está entre as opções válidas.`);
+    }
+  }
+
+  if (q.textoBase && !baseTextRefs.has(q.textoBase)) {
+    errors.push(`Questão ${n}: textoBase "${q.textoBase}" não existe em textosBase.`);
+  }
+
+  const temas = q.temas;
+  if (!Array.isArray(temas) || temas.length < 1 || temas.length > 3) {
+    errors.push(`Questão ${n}: deve ter de 1 a 3 temas.`);
+  } else {
+    const principalCount = temas.filter((t) => t?.principal === true).length;
+    if (principalCount !== 1) {
+      errors.push(`Questão ${n}: deve ter exatamente um tema com "principal": true.`);
+    }
+    for (const t of temas) {
+      const path = String(t?.caminho ?? '');
+      const segments = path.split('>').map((s) => s.trim());
+      if (!path.trim() || segments.some((s) => s.length === 0)) {
+        errors.push(`Questão ${n}: caminho de tema inválido (${JSON.stringify(t?.caminho)}).`);
+      }
+    }
+  }
+
+  const confidence = q.confianca ?? 'alta';
+  if (!CONFIDENCE_LEVELS.has(confidence)) {
+    errors.push(`Questão ${n}: "confianca" deve ser alta, media ou baixa.`);
+  }
+
+  if (q.temImagem) {
+    warnings.push(`Questão ${n}: tem imagem (página ${q.paginaPdf ?? '?'}); anexar na revisão.`);
+  }
+  if (confidence === 'media' || confidence === 'baixa') {
+    warnings.push(`Questão ${n}: confiança ${confidence} — ${q.observacoes || 'revisar'}.`);
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://concursos.bluefoxglobalgroup.com/schema/blue-fox-concursos-v1.json",
+  "title": "Blue Fox Concursos — importação de prova (v1)",
+  "type": "object",
+  "required": ["formato", "prova", "questoes"],
+  "additionalProperties": false,
+  "properties": {
+    "formato": { "const": "blue-fox-concursos/v1" },
+    "prova": {
+      "type": "object",
+      "required": ["banca", "orgao", "concurso", "ano", "numeroProva", "cargo", "tipo", "gabaritoTipo"],
+      "additionalProperties": false,
+      "properties": {
+        "banca": { "type": "string", "minLength": 1 },
+        "orgao": { "type": "string", "minLength": 1 },
+        "concurso": { "type": "string", "minLength": 1 },
+        "ano": { "type": "integer", "minimum": 1950, "maximum": 2100 },
+        "data": { "type": ["string", "null"], "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "numeroProva": { "type": "string", "minLength": 1 },
+        "cargo": { "type": "string", "minLength": 1 },
+        "enfase": { "type": ["string", "null"] },
+        "tipo": { "enum": ["MULTIPLA_ESCOLHA", "CERTO_ERRADO"] },
+        "duracaoMin": { "type": ["integer", "null"], "minimum": 1 },
+        "gabaritoTipo": { "enum": ["PRELIMINAR", "DEFINITIVO"] }
+      }
+    },
+    "textosBase": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["ref", "conteudo"],
+        "additionalProperties": false,
+        "properties": {
+          "ref": { "type": "string", "minLength": 1 },
+          "titulo": { "type": ["string", "null"] },
+          "conteudo": { "type": "string", "minLength": 1 },
+          "temImagem": { "type": "boolean", "default": false },
+          "paginaPdf": { "type": ["integer", "null"], "minimum": 1 }
+        }
+      }
+    },
+    "questoes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["numero", "enunciado", "alternativas", "gabarito", "anulada", "temas"],
+        "additionalProperties": false,
+        "properties": {
+          "numero": { "type": "integer", "minimum": 1 },
+          "secao": { "type": ["string", "null"] },
+          "textoBase": { "type": ["string", "null"] },
+          "enunciado": { "type": "string", "minLength": 1 },
+          "alternativas": {
+            "oneOf": [
+              {
+                "type": "object",
+                "minProperties": 2,
+                "propertyNames": { "enum": ["A", "B", "C", "D", "E"] },
+                "additionalProperties": { "type": "string", "minLength": 1 }
+              },
+              { "type": "null" }
+            ]
+          },
+          "gabarito": { "type": ["string", "null"], "enum": ["A", "B", "C", "D", "E", null] },
+          "anulada": { "type": "boolean" },
+          "temImagem": { "type": "boolean", "default": false },
+          "paginaPdf": { "type": ["integer", "null"], "minimum": 1 },
+          "temas": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 3,
+            "items": {
+              "type": "object",
+              "required": ["caminho", "principal"],
+              "additionalProperties": false,
+              "properties": {
+                "caminho": { "type": "string", "pattern": "^[^>]+( > [^>]+)*$" },
+                "principal": { "type": "boolean" }
+              }
+            }
+          },
+          "confianca": { "enum": ["alta", "media", "baixa"], "default": "alta" },
+          "observacoes": { "type": ["string", "null"] }
+        }
+      }
+    }
+  }
+}

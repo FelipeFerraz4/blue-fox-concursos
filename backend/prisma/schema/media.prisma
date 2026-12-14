@@ -1,0 +1,12 @@
+// Imagens anexadas às questões e textos-base (fase 4), gravadas em volume e servidas por /api/media/:id.
+
+model MediaAsset {
+  id           String   @id @default(uuid())
+  filename     String
+  mimeType     String
+  sizeBytes    Int
+  uploadedById String
+  createdAt    DateTime @default(now())
+
+  @@map("media_assets")
+}

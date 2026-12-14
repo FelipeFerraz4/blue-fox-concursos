@@ -11,9 +11,23 @@ import { UsersModule } from './modules/users/users.module.js';
 import { CatalogModule } from './modules/catalog/catalog.module.js';
 import { TopicsModule } from './modules/topics/topics.module.js';
 import { QuestionsModule } from './modules/questions/questions.module.js';
+import { MediaModule } from './modules/media/media.module.js';
+import { ImportsModule } from './modules/imports/imports.module.js';
 
 @Module({
-  imports: [ConfigModule.forRoot({ isGlobal: true }), PrismaModule, AuthModule, HealthModule, MeModule, UsersModule, CatalogModule, TopicsModule, QuestionsModule],
+  imports: [
+    ConfigModule.forRoot({ isGlobal: true }),
+    PrismaModule,
+    AuthModule,
+    HealthModule,
+    MeModule,
+    UsersModule,
+    CatalogModule,
+    TopicsModule,
+    QuestionsModule,
+    MediaModule,
+    ImportsModule,
+  ],
   providers: [
     // Tudo fechado por padrão: @Public() libera, @Roles(...) restringe
     { provide: APP_GUARD, useClass: JwtAuthGuard },

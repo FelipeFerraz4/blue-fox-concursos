@@ -114,7 +114,8 @@ model Exam {
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
 
-  questions ExamQuestion[]
+  questions     ExamQuestion[]
+  importBatches ImportBatch[]
 
   @@index([positionId])
   @@map("exams")
