@@ -13,6 +13,7 @@ import {
 } from './catalog.utils.js';
 
 const EXAM_INCLUDE = {
+  _count: { select: { questions: true } },
   position: {
     select: {
       id: true,
@@ -38,7 +39,7 @@ type ExamRow = Prisma.ExamGetPayload<{ include: typeof EXAM_INCLUDE }>;
 /**
  * Provas: uma por cargo/data/caderno. O tipo de questão herda o padrão da banca quando não vem.
  * Duplicata = mesmo cargo, mesma data e mesmo caderno (código), inclusive ambos sem código.
- * A exclusão passa a contar questões na fase 3; por enquanto prova não tem dependentes.
+ * Prova com questões ligadas não é excluída (arquive).
  */
 @Injectable()
 export class ExamsService {
@@ -105,9 +106,8 @@ export class ExamsService {
   }
 
   async remove(id: string): Promise<void> {
-    await this.find(id);
-    // Fase 3: { questions: <questões ligadas a esta prova> }
-    assertNoDependents({});
+    const exam = await this.find(id);
+    assertNoDependents({ questions: exam._count.questions });
     await this.prisma.exam.delete({ where: { id } });
   }
 
@@ -160,5 +160,6 @@ function toDto(row: ExamRow): ExamDto {
     contestLabel: `${contest.name} (${contest.year})`,
     boardLabel: contest.board.acronym,
     agencyLabel: contest.agency.acronym ?? contest.agency.name,
+    questionCount: row._count.questions,
   };
 }

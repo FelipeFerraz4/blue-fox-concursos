@@ -1,0 +1,89 @@
+// Questões (fase 3). Uma questão é guardada uma vez e pode estar em várias provas (ExamQuestion),
+// com o número que ela tem em cada uma; questão avulsa não tem ExamQuestion.
+
+enum QuestionStatus {
+  PENDING // veio de lote ainda não aprovado (ou criada por editor)
+  APPROVED // só esta entra em simulado
+  HIDDEN // escondida por relato (fase 6)
+  ARCHIVED
+}
+
+// Texto ou figura compartilhado por várias questões (ex.: "Texto I" de Português)
+model BaseText {
+  id        String   @id @default(uuid())
+  title     String?
+  content   String
+  source    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  questions Question[]
+
+  @@map("base_texts")
+}
+
+model Question {
+  id          String         @id @default(uuid())
+  type        QuestionType
+  statement   String
+  baseTextId  String?
+  baseText    BaseText?      @relation(fields: [baseTextId], references: [id], onDelete: Restrict)
+  // Letra (A–E) na múltipla escolha; "C" ou "E" no certo/errado; null só se anulada
+  answer      String?
+  annulled    Boolean        @default(false)
+  explanation String?
+  status      QuestionStatus @default(PENDING)
+  // sha256 do enunciado + alternativas normalizados (sem acento, caixa e espaços): detecta duplicata
+  fingerprint String
+  createdById String // keycloakId de quem criou
+  batchId     String? // lote de importação (fase 4)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  alternatives Alternative[]
+  topics       QuestionTopic[]
+  exams        ExamQuestion[]
+
+  @@index([fingerprint])
+  @@index([status])
+  @@map("questions")
+}
+
+model Alternative {
+  id         String   @id @default(uuid())
+  questionId String
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  letter     String // A–E
+  text       String
+
+  @@unique([questionId, letter])
+  @@map("alternatives")
+}
+
+// Vários temas por questão; exatamente um isPrimary (estatísticas não contam em dobro)
+model QuestionTopic {
+  questionId String
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  topicId    String
+  topic      Topic    @relation(fields: [topicId], references: [id], onDelete: Restrict)
+  isPrimary  Boolean  @default(false)
+
+  @@id([questionId, topicId])
+  @@index([topicId])
+  @@map("question_topics")
+}
+
+// A questão na prova: número que ela tem ali e a seção ("Conhecimentos Específicos")
+model ExamQuestion {
+  examId     String
+  exam       Exam     @relation(fields: [examId], references: [id], onDelete: Restrict)
+  questionId String
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  number     Int
+  section    String?
+
+  @@id([examId, questionId])
+  @@unique([examId, number])
+  @@index([questionId])
+  @@map("exam_questions")
+}

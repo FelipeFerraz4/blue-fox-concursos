@@ -132,7 +132,7 @@ describe('ContestsService', () => {
 });
 
 describe('ExamsService', () => {
-  function setup(opts: { positionArchived?: boolean; duplicate?: boolean } = {}) {
+  function setup(opts: { positionArchived?: boolean; duplicate?: boolean; questions?: number } = {}) {
     const position = {
       id: 'p1',
       archivedAt: opts.positionArchived ? NOW : null,
@@ -149,6 +149,7 @@ describe('ExamsService', () => {
       answerKeyStatus: 'PRELIMINARY',
       notes: null,
       archivedAt: null,
+      _count: { questions: opts.questions ?? 0 },
       ...data,
       position: {
         id: 'p1',
@@ -161,6 +162,8 @@ describe('ExamsService', () => {
     const prisma = {
       position: { findUnique: vi.fn().mockResolvedValue(position) },
       exam: {
+        findUnique: vi.fn().mockImplementation(() => Promise.resolve(examRow({}))),
+        delete: vi.fn(),
         findFirst: vi.fn().mockResolvedValue(opts.duplicate ? { id: 'x' } : null),
         create: vi.fn().mockImplementation(({ data }: { data: Record<string, unknown> }) => Promise.resolve(examRow(data))),
       },
@@ -184,5 +187,11 @@ describe('ExamsService', () => {
     expect(await errorBody(setup({ positionArchived: true }).service.create({ positionId: 'p1', date: '2026-08-11' }))).toMatchObject({
       code: 'PARENT_ARCHIVED',
     });
+  });
+
+  it('não exclui prova com questões (fase 3)', async () => {
+    const { service, prisma } = setup({ questions: 3 });
+    expect(await errorBody(service.remove(ID))).toMatchObject({ code: 'HAS_DEPENDENTS', dependents: { questions: 3 } });
+    expect(prisma.exam.delete).not.toHaveBeenCalled();
   });
 });

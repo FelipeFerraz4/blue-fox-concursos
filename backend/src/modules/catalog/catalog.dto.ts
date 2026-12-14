@@ -250,4 +250,5 @@ export class ExamDto {
   @ApiProperty({ description: 'Contest name and year' }) contestLabel: string;
   @ApiProperty() boardLabel: string;
   @ApiProperty() agencyLabel: string;
+  @ApiProperty({ description: 'Questions linked to this exam' }) questionCount: number;
 }

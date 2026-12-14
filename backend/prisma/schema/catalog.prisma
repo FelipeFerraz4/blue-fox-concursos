@@ -114,6 +114,8 @@ model Exam {
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
 
+  questions ExamQuestion[]
+
   @@index([positionId])
   @@map("exams")
 }
