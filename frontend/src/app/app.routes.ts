@@ -30,6 +30,18 @@ export const routes: Routes = [
         loadComponent: () => import('./features/pages/simulados/play/simulado-play').then((m) => m.SimuladoPlayPage),
       },
       {
+        path: 'desempenho',
+        title: 'Desempenho · Blue Fox Concursos',
+        loadComponent: () => import('./features/pages/desempenho/desempenho').then((m) => m.DesempenhoPage),
+      },
+      {
+        path: 'admin/painel',
+        title: 'Painel · Blue Fox Concursos',
+        canActivate: [authGuard],
+        data: { roles: [KeycloakRole.QUIZ_ADMIN] },
+        loadComponent: () => import('./features/pages/admin/painel/painel').then((m) => m.AdminPainelPage),
+      },
+      {
         // Editor e admin (arquivar/excluir só o admin, controlado na tela e no backend)
         path: 'admin/cadastros',
         title: 'Cadastros · Blue Fox Concursos',
