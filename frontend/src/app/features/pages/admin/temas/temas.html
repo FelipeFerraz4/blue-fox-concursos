@@ -1,0 +1,140 @@
+<header class="page-head">
+  <div>
+    <h1>Temas</h1>
+    <p class="muted">Árvore de assuntos, com quantos níveis forem precisos. Toque num tema para ver as ações.</p>
+  </div>
+  <button type="button" class="btn btn-primary" (click)="addRoot()" [disabled]="loading() || loadError()">
+    <svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><path d="M12 5v14M5 12h14" /></svg>
+    Novo tema
+  </button>
+</header>
+
+<div class="notice-area" aria-live="polite">
+  @if (notice(); as n) {
+    <p class="alert" [class.alert-success]="n.kind === 'success'" [class.alert-danger]="n.kind === 'error'" [attr.role]="n.kind === 'error' ? 'alert' : null">{{ n.text }}</p>
+  }
+</div>
+
+@if (loading() && !store.loaded()) {
+  <p class="muted" role="status">Carregando temas…</p>
+} @else if (loadError()) {
+  <div class="alert alert-danger" role="alert">
+    Não foi possível carregar os temas.
+    <button type="button" class="btn btn-ghost btn-sm" (click)="load()">Tentar de novo</button>
+  </div>
+} @else {
+  <div class="filters">
+    <label for="topic-search" class="sr-only">Buscar tema</label>
+    <input id="topic-search" class="input" type="search" placeholder="Buscar tema" [value]="search()" (input)="setSearch($event)" />
+    <div class="filter-actions">
+      <label class="toggle">
+        <input type="checkbox" [checked]="showArchived()" (change)="showArchived.set(!showArchived())" />
+        Mostrar arquivados
+      </label>
+      @if (!search()) {
+        <button type="button" class="btn btn-ghost btn-sm" (click)="expandAll(true)">Abrir tudo</button>
+        <button type="button" class="btn btn-ghost btn-sm" (click)="expandAll(false)">Fechar tudo</button>
+      }
+    </div>
+  </div>
+
+  <p class="summary muted">
+    {{ totals().topics }} {{ totals().topics === 1 ? 'tema' : 'temas' }}
+    @if (totals().archived) { · {{ totals().archived }} arquivados }
+  </p>
+
+
+  <ng-template #node let-topic>
+    @let children = visibleChildren(topic.id);
+    <li class="node" [class.archived]="topic.archivedAt">
+      <div
+        class="row"
+        [class.selected]="selectedId() === topic.id"
+        [class.match]="matches()?.has(topic.id)"
+        [class.drop-target]="dropId() === topic.id"
+        [class.dragging]="dragId() === topic.id"
+        [attr.draggable]="!search()"
+        (dragstart)="onDragStart($event, topic)"
+        (dragover)="onDragOver($event, topic)"
+        (dragleave)="dropId.set(null)"
+        (drop)="onDrop($event, topic)"
+        (dragend)="onDragEnd()"
+      >
+        @if (children.length) {
+          <button type="button" class="toggle-btn" (click)="toggle(topic)" [attr.aria-expanded]="isOpen(topic)" [attr.aria-label]="(isOpen(topic) ? 'Fechar ' : 'Abrir ') + topic.name">
+            <svg viewBox="0 0 24 24" aria-hidden="true" [class.open]="isOpen(topic)"><path d="M9 6l6 6-6 6" /></svg>
+          </button>
+        } @else {
+          <span class="toggle-space" aria-hidden="true"></span>
+        }
+        <button type="button" class="name" (click)="select(topic)" [attr.aria-pressed]="selectedId() === topic.id">
+          {{ topic.name }}
+          @if (topic.archivedAt) { <span class="badge badge-warning">Arquivado</span> }
+        </button>
+        <span class="count" [title]="topic.branchQuestionCount + ' questões no ramo'">
+          {{ topic.branchQuestionCount }}<span class="sr-only"> questões no ramo</span>
+        </span>
+      </div>
+
+      @if (selectedId() === topic.id) {
+        <div class="actions" role="group" [attr.aria-label]="'Ações de ' + topic.name">
+          @if (!topic.archivedAt) {
+            <button type="button" class="btn btn-ghost btn-sm" (click)="addChild(topic)" [disabled]="busy()">+ Subtema</button>
+          }
+          <button type="button" class="btn btn-ghost btn-sm" (click)="rename(topic)" [disabled]="busy()">Renomear</button>
+          <button type="button" class="btn btn-ghost btn-sm" (click)="move(topic)" [disabled]="busy()">Mover para…</button>
+          @if (topic.branchQuestionCount) {
+            <button type="button" class="btn btn-ghost btn-sm" (click)="showQuestions(topic)">Ver questões</button>
+          }
+          @if (isAdmin()) {
+            <button type="button" class="btn btn-ghost btn-sm" (click)="merge(topic)" [disabled]="busy()">Mesclar com…</button>
+            <button type="button" class="btn btn-ghost btn-sm" (click)="setArchived(topic, !topic.archivedAt)" [disabled]="busy()">
+              {{ topic.archivedAt ? 'Restaurar' : 'Arquivar' }}
+            </button>
+            <button type="button" class="btn btn-ghost btn-sm danger-text" (click)="remove(topic)" [disabled]="busy()">Excluir</button>
+          }
+        </div>
+      }
+
+      @if (children.length && isOpen(topic)) {
+        <ul class="children">
+          @for (child of children; track child.id) {
+            <ng-container *ngTemplateOutlet="node; context: { $implicit: child }" />
+          }
+        </ul>
+      }
+    </li>
+  </ng-template>
+
+  <ul class="tree card" aria-label="Árvore de temas">
+    @for (topic of roots(); track topic.id) {
+      <ng-container *ngTemplateOutlet="node; context: { $implicit: topic }" />
+    } @empty {
+      <li class="empty">
+        @if (search()) { Nenhum tema com esse nome. } @else { A árvore está vazia. Comece pelo tema mais geral (ex.: "Tecnologia da Informação"). }
+      </li>
+    }
+  </ul>
+
+  <!-- Abaixo da árvore: se aparecesse em cima, as linhas pulariam durante o arrasto -->
+  @if (dragId()) {
+    <div
+      class="root-drop"
+      [class.over]="dropId() === ''"
+      (dragover)="onDragOver($event, null)"
+      (dragleave)="dropId.set(null)"
+      (drop)="onDrop($event, null)"
+    >
+      Solte aqui para mover para a raiz
+    </div>
+  }
+
+  <p class="muted small">
+    No computador, arraste um tema para cima de outro para movê-lo.
+    @if (!isAdmin()) { Mesclar, arquivar e excluir ficam com o admin. }
+  </p>
+}
+
+<app-topic-name-dialog />
+<app-topic-target-dialog />
+<app-confirm-dialog />

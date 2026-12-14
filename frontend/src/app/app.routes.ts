@@ -28,6 +28,34 @@ export const routes: Routes = [
         loadComponent: () => import('./features/pages/admin/cadastros/cadastros').then((m) => m.AdminCadastrosPage),
       },
       {
+        path: 'admin/temas',
+        title: 'Temas · Blue Fox Concursos',
+        canActivate: [authGuard],
+        data: { roles: CATALOG_EDIT_ROLES },
+        loadComponent: () => import('./features/pages/admin/temas/temas').then((m) => m.AdminTemasPage),
+      },
+      {
+        path: 'admin/questoes',
+        title: 'Questões · Blue Fox Concursos',
+        canActivate: [authGuard],
+        data: { roles: CATALOG_EDIT_ROLES },
+        loadComponent: () => import('./features/pages/admin/questoes/questoes').then((m) => m.AdminQuestoesPage),
+      },
+      {
+        path: 'admin/questoes/nova',
+        title: 'Nova questão · Blue Fox Concursos',
+        canActivate: [authGuard],
+        data: { roles: CATALOG_EDIT_ROLES },
+        loadComponent: () => import('./features/pages/admin/questoes/editor/questao-editor').then((m) => m.QuestaoEditorPage),
+      },
+      {
+        path: 'admin/questoes/:id',
+        title: 'Questão · Blue Fox Concursos',
+        canActivate: [authGuard],
+        data: { roles: CATALOG_EDIT_ROLES },
+        loadComponent: () => import('./features/pages/admin/questoes/editor/questao-editor').then((m) => m.QuestaoEditorPage),
+      },
+      {
         // Só o admin do app (a rota repete o guard com o papel próprio; o backend também recusa)
         path: 'admin/usuarios',
         title: 'Usuários · Blue Fox Concursos',

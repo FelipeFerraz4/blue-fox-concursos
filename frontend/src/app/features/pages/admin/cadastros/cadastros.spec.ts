@@ -63,6 +63,7 @@ const exam: Exam = {
   contestLabel: 'Processo Seletivo Público (2025)',
   boardLabel: 'Cesgranrio',
   agencyLabel: 'Transpetro',
+  questionCount: 0,
 };
 
 async function render(opts: { admin?: boolean } = {}) {

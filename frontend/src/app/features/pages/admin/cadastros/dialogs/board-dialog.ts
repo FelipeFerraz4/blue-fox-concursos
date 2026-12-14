@@ -3,7 +3,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { QUESTION_TYPE_LABEL } from '../../../../../core/services/catalog/catalog-labels';
 import { CatalogStore } from '../../../../../core/services/catalog/catalog.store';
 import { Board, QuestionType } from '../../../../../shared/model/types/catalog.model';
-import { FormDialogBase, orNull } from './form-dialog-base';
+import { FormDialogBase, orNull } from '../../../../../shared/components/general/form-dialog/form-dialog-base';
 
 @Component({
   selector: 'app-board-dialog',

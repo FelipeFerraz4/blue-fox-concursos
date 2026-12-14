@@ -64,6 +64,7 @@ export interface Exam {
   contestLabel: string;
   boardLabel: string;
   agencyLabel: string;
+  questionCount: number;
 }
 
 export type BoardPayload = Pick<Board, 'name' | 'acronym' | 'website' | 'defaultQuestionType'>;
@@ -76,4 +77,4 @@ export type ExamPayload = Pick<
 >;
 
 /** Corpo do 409 HAS_DEPENDENTS: quantos itens usam o que se tentou excluir. */
-export type Dependents = Partial<Record<'contests' | 'positions' | 'exams' | 'questions', number>>;
+export type Dependents = Partial<Record<'contests' | 'positions' | 'exams' | 'questions' | 'topics', number>>;

@@ -4,7 +4,7 @@ import { CatalogStore } from '../../../../../core/services/catalog/catalog.store
 import { Contest } from '../../../../../shared/model/types/catalog.model';
 import { AgencyDialog } from './agency-dialog';
 import { BoardDialog } from './board-dialog';
-import { FormDialogBase, orNull } from './form-dialog-base';
+import { FormDialogBase, orNull } from '../../../../../shared/components/general/form-dialog/form-dialog-base';
 
 @Component({
   selector: 'app-contest-dialog',

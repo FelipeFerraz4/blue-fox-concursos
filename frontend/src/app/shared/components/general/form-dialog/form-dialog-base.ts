@@ -1,6 +1,6 @@
 import { Directive, ElementRef, signal, viewChild } from '@angular/core';
 import { AbstractControl } from '@angular/forms';
-import { catalogError } from '../../../../../core/services/catalog/catalog-errors';
+import { catalogError } from '../../../../core/services/catalog/catalog-errors';
 
 /**
  * Base dos formulários de cadastro em <dialog> nativo. Cada diálogo expõe open(...): Promise<T | null>

@@ -1,0 +1,117 @@
+<header class="page-head">
+  <div>
+    <h1>Questões</h1>
+    <p class="muted">O banco de questões. Cada questão tem um ou mais temas e pode estar em várias provas.</p>
+  </div>
+  <a class="btn btn-primary" routerLink="/admin/questoes/nova">
+    <svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><path d="M12 5v14M5 12h14" /></svg>
+    Nova questão
+  </a>
+</header>
+
+<div class="notice-area" aria-live="polite">
+  @if (notice(); as n) { <p class="alert alert-success">{{ n }}</p> }
+</div>
+
+<section class="filters card" aria-label="Filtros">
+  <div class="field search">
+    <label for="q-search">Buscar no enunciado</label>
+    <input id="q-search" class="input" type="search" [value]="filters().search" (input)="onSearch($event)" placeholder="Ex.: LEFT JOIN" />
+  </div>
+
+  <div class="field">
+    <label for="q-topic">Tema (inclui os subtemas)</label>
+    @if (filters().topicId) {
+      <div class="chip">
+        <span>{{ topics.label(filters().topicId) || 'Tema' }}</span>
+        <button type="button" class="chip-x" (click)="update({ topicId: '' })" aria-label="Tirar o filtro de tema">×</button>
+      </div>
+    } @else {
+      <app-topic-picker inputId="q-topic" placeholder="Buscar tema" (picked)="pickTopic($event)" />
+    }
+  </div>
+
+  <div class="field">
+    <label for="q-exam">Prova</label>
+    <select id="q-exam" class="input" [value]="filters().examId" (change)="update({ examId: value($event) })">
+      <option value="">Todas</option>
+      @for (e of examOptions(); track e.id) {
+        <option [value]="e.id">{{ examLabel(e) }} ({{ e.questionCount }})</option>
+      }
+    </select>
+  </div>
+
+  <div class="grid-filters">
+    <div class="field">
+      <label for="q-status">Status</label>
+      <select id="q-status" class="input" [value]="filters().status" (change)="update({ status: $any(value($event)) })">
+        <option value="">Todos</option>
+        @for (s of statuses; track s) { <option [value]="s">{{ statusLabel[s] }}</option> }
+      </select>
+    </div>
+    <div class="field">
+      <label for="q-type">Tipo</label>
+      <select id="q-type" class="input" [value]="filters().type" (change)="update({ type: $any(value($event)) })">
+        <option value="">Todos</option>
+        @for (t of types; track t) { <option [value]="t">{{ typeLabel[t] }}</option> }
+      </select>
+    </div>
+  </div>
+
+  @if (hasFilters()) {
+    <button type="button" class="btn btn-ghost btn-sm clear" (click)="clear()">Limpar filtros</button>
+  }
+</section>
+
+@if (loadError()) {
+  <div class="alert alert-danger" role="alert">
+    Não foi possível carregar as questões.
+    <button type="button" class="btn btn-ghost btn-sm" (click)="fetch()">Tentar de novo</button>
+  </div>
+} @else if (page(); as p) {
+  <p class="summary muted" aria-live="polite">
+    {{ p.total }} {{ p.total === 1 ? 'questão' : 'questões' }}
+    @if (filters().examId) { · na ordem da prova }
+    @if (loading()) { · atualizando… }
+  </p>
+
+  <ul class="list" aria-label="Questões" [attr.aria-busy]="loading()">
+    @for (q of p.items; track q.id) {
+      <li>
+        <a class="card item" [routerLink]="['/admin/questoes', q.id]">
+          <span class="badges">
+            @for (link of q.exams.slice(0, 2); track link.examId) {
+              <span class="badge badge-brand" [title]="link.label">Q{{ link.number }} · {{ link.label.split(' · ')[0] }}</span>
+            }
+            @if (q.exams.length > 2) { <span class="badge">+{{ q.exams.length - 2 }} provas</span> }
+            @if (!q.exams.length) { <span class="badge">Avulsa</span> }
+            <span class="badge">{{ typeLabel[q.type] }}</span>
+            <span class="badge" [class.badge-warning]="q.status === 'PENDING'" [class.badge-success]="q.status === 'APPROVED'" [class.badge-danger]="q.status === 'HIDDEN'">{{ statusLabel[q.status] }}</span>
+            @if (q.annulled) { <span class="badge badge-danger">Anulada</span> }
+          </span>
+          <span class="preview" [class.hit]="highlight(q.preview)">{{ q.preview }}</span>
+          <span class="meta">
+            @if (q.primaryTopic) { <span class="topic">{{ q.primaryTopic.label }}</span> }
+            @if (q.topicCount > 1) { <span class="muted">+{{ q.topicCount - 1 }} {{ q.topicCount === 2 ? 'tema' : 'temas' }}</span> }
+            @if (q.hasBaseText) { <span class="muted">· com texto-base</span> }
+            <span class="muted">· gabarito {{ q.answer ?? '—' }}</span>
+          </span>
+        </a>
+      </li>
+    } @empty {
+      <li class="card empty">
+        @if (hasFilters()) { Nenhuma questão com esses filtros. } @else { O banco está vazio. Cadastre a primeira questão ou importe uma prova (fase 4). }
+      </li>
+    }
+  </ul>
+
+  @if (pages() > 1) {
+    <nav class="pager" aria-label="Páginas">
+      <button type="button" class="btn btn-ghost btn-sm" (click)="goTo(p.page - 1)" [disabled]="p.page <= 1 || loading()">Anterior</button>
+      <span class="muted">Página {{ p.page }} de {{ pages() }}</span>
+      <button type="button" class="btn btn-ghost btn-sm" (click)="goTo(p.page + 1)" [disabled]="p.page >= pages() || loading()">Próxima</button>
+    </nav>
+  }
+} @else {
+  <p class="muted" role="status">Carregando questões…</p>
+}

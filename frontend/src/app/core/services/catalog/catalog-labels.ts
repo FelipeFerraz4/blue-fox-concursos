@@ -34,6 +34,7 @@ const DEPENDENT_NAMES: Record<keyof Dependents, [string, string]> = {
   positions: ['cargo', 'cargos'],
   exams: ['prova', 'provas'],
   questions: ['questão', 'questões'],
+  topics: ['subtema', 'subtemas'],
 };
 
 /** { contests: 2, exams: 1 } → "2 concursos e 1 prova" */

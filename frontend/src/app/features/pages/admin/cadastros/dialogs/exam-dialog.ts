@@ -5,7 +5,7 @@ import { ANSWER_KEY_LABEL, QUESTION_TYPE_LABEL, positionLabel } from '../../../.
 import { CatalogStore } from '../../../../../core/services/catalog/catalog.store';
 import { AnswerKeyStatus, Exam, QuestionType } from '../../../../../shared/model/types/catalog.model';
 import { ContestDialog } from './contest-dialog';
-import { FormDialogBase, numberOrNull, orNull } from './form-dialog-base';
+import { FormDialogBase, numberOrNull, orNull } from '../../../../../shared/components/general/form-dialog/form-dialog-base';
 import { PositionDialog } from './position-dialog';
 
 /** Pré-seleção ao abrir "Nova prova" a partir de um cargo. */

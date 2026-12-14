@@ -238,7 +238,9 @@
               <div class="badges">
                 <span class="badge badge-brand">{{ typeLabel[e.questionType] }}</span>
                 @if (e.code) { <span class="badge">Caderno {{ e.code }}</span> }
-                @if (e.totalQuestions) { <span class="badge">{{ e.totalQuestions }} questões</span> }
+                <span class="badge" [class.badge-success]="e.totalQuestions && e.questionCount >= e.totalQuestions">
+                  {{ e.questionCount }}{{ e.totalQuestions ? '/' + e.totalQuestions : '' }} {{ e.questionCount === 1 && !e.totalQuestions ? 'questão' : 'questões' }}
+                </span>
                 @if (e.durationMin) { <span class="badge">{{ e.durationMin }} min</span> }
                 <span class="badge" [class.badge-success]="e.answerKeyStatus === 'FINAL'">{{ keyLabel[e.answerKeyStatus] }}</span>
                 @if (e.archivedAt) { <span class="badge badge-warning">Arquivada</span> }
