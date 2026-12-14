@@ -1,0 +1,17 @@
+// Comentários por questão (fase 8): discussão entre usuários e explicação oficial revisada pelo admin.
+
+model QuestionComment {
+  id                    String   @id @default(uuid())
+  questionId            String
+  question              Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  userId                String
+  authorCode            String
+  authorName            String
+  body                  String
+  isOfficialExplanation Boolean  @default(false)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  @@index([questionId, createdAt])
+  @@map("question_comments")
+}

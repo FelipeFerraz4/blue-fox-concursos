@@ -54,6 +54,7 @@ model Question {
   suggestions   TopicSuggestion[]
   reports       QuestionReport[]
   reviewItems   ReviewItem[]
+  comments      QuestionComment[]
 
   @@index([fingerprint])
   @@index([status])

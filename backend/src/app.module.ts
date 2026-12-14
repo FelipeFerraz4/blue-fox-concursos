@@ -16,6 +16,7 @@ import { ImportsModule } from './modules/imports/imports.module.js';
 import { PracticeModule } from './modules/practice/practice.module.js';
 import { CollaborationModule } from './modules/collaboration/collaboration.module.js';
 import { AnalyticsModule } from './modules/analytics/analytics.module.js';
+import { CommentsModule } from './modules/comments/comments.module.js';
 
 @Module({
   imports: [
@@ -33,6 +34,7 @@ import { AnalyticsModule } from './modules/analytics/analytics.module.js';
     PracticeModule,
     CollaborationModule,
     AnalyticsModule,
+    CommentsModule,
   ],
   providers: [
     // Tudo fechado por padrão: @Public() libera, @Roles(...) restringe
