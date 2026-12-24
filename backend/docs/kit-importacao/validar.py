@@ -16,6 +16,13 @@ CONFIANCA = {"alta", "media", "baixa"}
 OBRIGATORIOS_PROVA = ["banca", "orgao", "concurso", "ano", "numeroProva", "cargo", "tipo", "gabaritoTipo"]
 
 
+def rotulo(q):
+    """ "6" ou "6 (Espanhol)" """
+    v = (q.get("versao") or "").strip()
+    n = q.get("numero", "?")
+    return f"{n} ({v})" if v else str(n)
+
+
 def carregar(caminhos):
     erros, base = [], None
     for caminho in caminhos:
@@ -34,6 +41,8 @@ def carregar(caminhos):
         else:
             if dados.get("prova", {}).get("numeroProva") != base.get("prova", {}).get("numeroProva"):
                 erros.append(f"{caminho}: é de outra prova (numeroProva diferente)")
+            if dados.get("prova", {}).get("versoes") != base.get("prova", {}).get("versoes"):
+                erros.append(f'{caminho}: tem "versoes" diferente da primeira parte')
             base["textosBase"] += dados.get("textosBase") or []
             base["questoes"] += dados.get("questoes") or []
     return base, erros
@@ -62,10 +71,43 @@ def conferir(d, parcial=False):
     questoes = d.get("questoes") or []
     if not questoes:
         erros.append("nenhuma questão encontrada")
-    numeros = [q.get("numero") for q in questoes]
-    repetidos = sorted({n for n in numeros if numeros.count(n) > 1 and n is not None})
+
+    # Versões da prova (língua estrangeira): "versoes" na prova, "versao" nas questões que mudam
+    versoes = prova.get("versoes")
+    if versoes is not None:
+        if not isinstance(versoes, list) or len(versoes) < 2 or not all(isinstance(v, str) and v.strip() for v in versoes):
+            erros.append('prova: "versoes" deve ser uma lista com pelo menos 2 nomes (ex.: ["Inglês", "Espanhol"]) ou null')
+            versoes = []
+        else:
+            versoes = [v.strip() for v in versoes]
+            if len({v.lower() for v in versoes}) != len(versoes):
+                erros.append('prova: "versoes" tem nome repetido')
+    versoes = versoes or []
+    por_numero = {}
+    for q in questoes:
+        v = (q.get("versao") or "").strip()
+        if v and not versoes:
+            erros.append(f'questão {rotulo(q)}: tem "versao", mas a prova não declara "versoes"')
+        elif v and v not in versoes:
+            erros.append(f'questão {rotulo(q)}: versão "{v}" não está em prova.versoes {versoes}')
+        por_numero.setdefault(q.get("numero"), []).append(v)
+    repetidos = []
+    usa_versoes = False
+    for n, lista in sorted(por_numero.items(), key=lambda x: (x[0] is None, x[0] if isinstance(x[0], int) else 0)):
+        repetidos += sorted({rotulo({"numero": n, "versao": v}) for v in lista if lista.count(v) > 1})
+        if any(lista):
+            usa_versoes = True
+            if "" in lista:
+                erros.append(f"questão {n}: não pode ser comum e ter versões ao mesmo tempo")
+            else:
+                faltam = [v for v in versoes if v not in lista]
+                if faltam:
+                    erros.append(f"questão {n}: falta a versão {', '.join(faltam)}")
     if repetidos:
-        erros.append(f"questões repetidas: {repetidos}")
+        erros.append(f"questões repetidas: {', '.join(repetidos)}")
+    if versoes and not usa_versoes:
+        erros.append('prova: "versoes" foi declarado, mas nenhuma questão tem "versao"')
+    numeros = list(por_numero)
     validos = sorted(n for n in set(numeros) if isinstance(n, int))
     if validos and not parcial:
         faltando = sorted(set(range(validos[0], validos[-1] + 1)) - set(validos))
@@ -73,7 +115,7 @@ def conferir(d, parcial=False):
             erros.append(f"faltam as questões: {faltando}")
 
     for q in questoes:
-        n = q.get("numero", "?")
+        n = rotulo(q)
         if not q.get("enunciado"):
             erros.append(f"questão {n}: enunciado vazio")
         alt = q.get("alternativas")
@@ -130,7 +172,10 @@ def main():
         avisos = []
     if dados is not None:
         p = dados.get("prova") or {}
-        print(f"Prova {p.get('numeroProva')} · {p.get('orgao')} {p.get('ano')} · {len(dados.get('questoes') or [])} questões")
+        questoes = dados.get("questoes") or []
+        numeros = {q.get("numero") for q in questoes}
+        versoes = f" · versões: {', '.join(p['versoes'])}" if p.get("versoes") else ""
+        print(f"Prova {p.get('numeroProva')} · {p.get('orgao')} {p.get('ano')} · {len(numeros)} questões{versoes}")
     for a in avisos:
         print(f"  aviso: {a}")
     if erros:

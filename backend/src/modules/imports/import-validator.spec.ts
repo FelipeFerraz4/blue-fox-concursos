@@ -126,4 +126,55 @@ describe('import-validator', () => {
     const res = validateImportPayload(sequential);
     expect(res.errors).toEqual([]);
   });
+
+  describe('versões da prova (língua estrangeira)', () => {
+    const q = (numero: number, versao?: string) => ({
+      numero,
+      ...(versao ? { versao } : {}),
+      enunciado: `Q${numero} ${versao ?? ''}`,
+      alternativas: { A: 'a', B: 'b' },
+      gabarito: 'A',
+      anulada: false,
+      temas: [{ caminho: 'Línguas > X', principal: true }],
+    });
+    const prova = { ...basePayload().prova, versoes: ['Inglês', 'Espanhol'] };
+
+    it('aceita o mesmo número uma vez por versão e números comuns', () => {
+      const res = validateImportPayload(basePayload({ prova, questoes: [q(1), q(2, 'Inglês'), q(2, 'Espanhol'), q(3)] }));
+      expect(res.errors).toEqual([]);
+    });
+
+    it('acusa versão faltando, versão desconhecida, comum misturado e repetição', () => {
+      const res = validateImportPayload(
+        basePayload({
+          prova,
+          questoes: [q(1), q(1, 'Inglês'), q(2, 'Inglês'), q(3, 'Inglês'), q(3, 'Espanhol'), q(3, 'Espanhol'), q(4, 'Francês')],
+        }),
+      );
+      expect(res.errors).toContain('Questão 1: não pode ser comum e ter versões ao mesmo tempo.');
+      expect(res.errors).toContain('Questão 2: falta a versão Espanhol.');
+      expect(res.errors.some((e) => e.includes('Questões repetidas: 3 (Espanhol)'))).toBe(true);
+      expect(res.errors.some((e) => e.includes('versão "Francês" não está em prova.versoes'))).toBe(true);
+    });
+
+    it('exige "versoes" na prova quando alguma questão tem "versao" e vice-versa', () => {
+      const semLista = validateImportPayload(basePayload({ questoes: [q(1, 'Inglês')] }));
+      expect(semLista.errors.some((e) => e.includes('a prova não declara "versoes"'))).toBe(true);
+
+      const semUso = validateImportPayload(basePayload({ prova, questoes: [q(1)] }));
+      expect(semUso.errors).toContain('prova: "versoes" foi declarado, mas nenhuma questão tem "versao".');
+    });
+
+    it('junta partes ordenando por número e versão e recusa listas de versões diferentes', () => {
+      const merged = mergeImportParts([
+        basePayload({ prova, questoes: [q(2, 'Inglês'), q(3)] }),
+        basePayload({ prova, questoes: [q(1), q(2, 'Espanhol')] }),
+      ]);
+      expect(merged.errors).toEqual([]);
+      expect(merged.payload?.questoes.map((x) => `${x.numero}${x.versao ?? ''}`)).toEqual(['1', '2Inglês', '2Espanhol', '3']);
+
+      const other = mergeImportParts([basePayload({ prova }), basePayload()]);
+      expect(other.errors[0]).toContain('"versoes" diferente');
+    });
+  });
 });

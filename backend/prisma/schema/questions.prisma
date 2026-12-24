@@ -86,7 +86,10 @@ model QuestionTopic {
   @@map("question_topics")
 }
 
-// A questão na prova: número que ela tem ali e a seção ("Conhecimentos Específicos")
+// A questão na prova: número que ela tem ali e a seção ("Conhecimentos Específicos").
+// Versão da prova (variant): quando o candidato escolhe a língua estrangeira, as questões dessa parte
+// existem uma vez por língua com o mesmo número ("Inglês", "Espanhol"). Vazio = comum a todas as versões.
+// Regra (import e editor): um número é comum ou existe em todas as versões da prova.
 model ExamQuestion {
   examId     String
   exam       Exam     @relation(fields: [examId], references: [id], onDelete: Restrict)
@@ -94,9 +97,10 @@ model ExamQuestion {
   question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
   number     Int
   section    String?
+  variant    String   @default("")
 
   @@id([examId, questionId])
-  @@unique([examId, number])
+  @@unique([examId, number, variant])
   @@index([questionId])
   @@map("exam_questions")
 }

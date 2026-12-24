@@ -1,4 +1,4 @@
-import type { ImportPayloadV1, ImportQuestionV1 } from './imports.types.js';
+import { questionLabel, questionVariant, type ImportPayloadV1, type ImportQuestionV1 } from './imports.types.js';
 
 const EXAM_TYPES = new Set(['MULTIPLA_ESCOLHA', 'CERTO_ERRADO']);
 const ANSWER_KEY_TYPES = new Set(['PRELIMINAR', 'DEFINITIVO']);
@@ -11,6 +11,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function asNonEmptyString(value: unknown): string | null {
   return typeof value === 'string' && value.trim().length > 0 ? value.trim() : null;
+}
+
+function variantListKey(value: unknown): string {
+  return Array.isArray(value) ? value.map((v) => (typeof v === 'string' ? v.trim() : '')).join('|') : '';
 }
 
 /**
@@ -63,6 +67,9 @@ export function mergeImportParts(parts: unknown[]): { payload: ImportPayloadV1 |
     if (prova['tipo'] !== base.prova?.tipo) {
       errors.push(`${partLabel}tem "tipo" diferente da primeira parte.`);
     }
+    if (variantListKey(prova['versoes']) !== variantListKey(base.prova?.versoes)) {
+      errors.push(`${partLabel}tem "versoes" diferente da primeira parte.`);
+    }
 
     for (const bt of partCopy.textosBase) {
       if (!bt?.ref) {
@@ -82,7 +89,10 @@ export function mergeImportParts(parts: unknown[]): { payload: ImportPayloadV1 |
   }
 
   if (base) {
-    base.questoes.sort((a, b) => (a?.numero ?? 0) - (b?.numero ?? 0));
+    // Mesmo número: as versões na ordem de prova.versoes (a comum, sem versão, não repete número)
+    const order = Array.isArray(base.prova?.versoes) ? base.prova.versoes.map((v) => (typeof v === 'string' ? v.trim() : '')) : [];
+    const rank = (q: ImportQuestionV1 | undefined): number => order.indexOf(questionVariant(q ?? {}));
+    base.questoes.sort((a, b) => (a?.numero ?? 0) - (b?.numero ?? 0) || rank(a) - rank(b));
   }
 
   return { payload: base, errors };
@@ -165,26 +175,80 @@ export function validateImportPayload(payload: ImportPayloadV1): { errors: strin
     return { errors, warnings };
   }
 
-  const seenNumbers = new Set<number>();
-  const duplicateNumbers = new Set<number>();
-  for (const q of questoes) {
-    if (typeof q?.numero === 'number' && Number.isInteger(q.numero) && q.numero >= 1) {
-      if (seenNumbers.has(q.numero)) duplicateNumbers.add(q.numero);
-      seenNumbers.add(q.numero);
+  // Versões da prova (língua estrangeira): ["Inglês", "Espanhol"]
+  const variants: string[] = [];
+  if (prova.versoes !== undefined && prova.versoes !== null) {
+    if (!Array.isArray(prova.versoes) || prova.versoes.length < 2) {
+      errors.push('prova: "versoes" deve ser uma lista com pelo menos 2 nomes (ex.: ["Inglês", "Espanhol"]) ou null.');
     } else {
-      errors.push('Existe questão com "numero" inválido (deve ser inteiro >= 1).');
+      for (const v of prova.versoes) {
+        const name = asNonEmptyString(v);
+        if (!name) {
+          errors.push('prova: "versoes" tem um nome vazio.');
+        } else if (variants.some((x) => x.toLowerCase() === name.toLowerCase())) {
+          errors.push(`prova: versão "${name}" repetida em "versoes".`);
+        } else {
+          variants.push(name);
+        }
+      }
     }
   }
 
-  if (duplicateNumbers.size > 0) {
-    errors.push(`Questões repetidas: ${[...duplicateNumbers].sort((a, b) => a - b).join(', ')}.`);
+  // Número + versão: cada número é comum (sem "versao") ou existe uma vez em cada versão
+  const byNumber = new Map<number, string[]>();
+  for (const q of questoes) {
+    if (typeof q?.numero !== 'number' || !Number.isInteger(q.numero) || q.numero < 1) {
+      errors.push('Existe questão com "numero" inválido (deve ser inteiro >= 1).');
+      continue;
+    }
+    if (q.versao !== undefined && q.versao !== null && typeof q.versao !== 'string') {
+      errors.push(`Questão ${q.numero}: "versao" deve ser texto ou null.`);
+      continue;
+    }
+    const variant = questionVariant(q);
+    if (variant && variants.length === 0) {
+      errors.push(`Questão ${questionLabel(q)}: tem "versao", mas a prova não declara "versoes".`);
+    } else if (variant && !variants.includes(variant)) {
+      errors.push(`Questão ${questionLabel(q)}: versão "${variant}" não está em prova.versoes (${variants.join(', ')}).`);
+    }
+    const list = byNumber.get(q.numero) ?? [];
+    list.push(variant);
+    byNumber.set(q.numero, list);
   }
 
-  if (seenNumbers.size > 0) {
-    const sorted = [...seenNumbers].sort((a, b) => a - b);
+  const duplicateLabels: string[] = [];
+  let usesVariants = false;
+  for (const [numero, list] of [...byNumber].sort(([a], [b]) => a - b)) {
+    const seen = new Set<string>();
+    for (const variant of list) {
+      if (seen.has(variant)) duplicateLabels.push(questionLabel({ numero, versao: variant }));
+      seen.add(variant);
+    }
+    const versioned = list.filter((v) => v !== '');
+    if (versioned.length === 0) continue;
+    usesVariants = true;
+    if (list.includes('')) {
+      errors.push(`Questão ${numero}: não pode ser comum e ter versões ao mesmo tempo.`);
+      continue;
+    }
+    const missing = variants.filter((v) => !seen.has(v));
+    if (missing.length > 0) {
+      errors.push(`Questão ${numero}: falta a versão ${missing.join(', ')}.`);
+    }
+  }
+
+  if (duplicateLabels.length > 0) {
+    errors.push(`Questões repetidas: ${[...new Set(duplicateLabels)].join(', ')}.`);
+  }
+  if (variants.length > 0 && !usesVariants) {
+    errors.push('prova: "versoes" foi declarado, mas nenhuma questão tem "versao".');
+  }
+
+  if (byNumber.size > 0) {
+    const sorted = [...byNumber.keys()].sort((a, b) => a - b);
     const missing: number[] = [];
     for (let n = sorted[0]; n <= sorted[sorted.length - 1]; n++) {
-      if (!seenNumbers.has(n)) missing.push(n);
+      if (!byNumber.has(n)) missing.push(n);
     }
     if (missing.length > 0) {
       errors.push(`Numeração com buracos — faltam as questões: ${missing.join(', ')}.`);
@@ -205,7 +269,7 @@ function validateQuestion(
   errors: string[],
   warnings: string[],
 ): void {
-  const n = q?.numero ?? '?';
+  const n = questionLabel(q ?? {});
 
   if (!asNonEmptyString(q?.enunciado)) {
     errors.push(`Questão ${n}: enunciado vazio.`);

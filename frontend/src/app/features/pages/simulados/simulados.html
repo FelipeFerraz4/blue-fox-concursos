@@ -44,6 +44,22 @@
             <span class="badge badge-brand">Duração: {{ ex.durationMin }} min</span>
           }
         </div>
+        @if (ex.variants.length) {
+          <fieldset class="field variant-field">
+            <legend class="field-label">Língua estrangeira (a que você fez ou vai fazer)</legend>
+            <div class="choices">
+              @for (v of ex.variants; track v) {
+                <label>
+                  <input type="radio" name="exam-variant" [value]="v" [checked]="selectedVariant() === v" (change)="selectedVariant.set(v)" />
+                  {{ v }}
+                </label>
+              }
+            </div>
+            @if (needsVariant()) {
+              <p class="muted">Escolha a língua para começar: as outras questões são as mesmas para todos.</p>
+            }
+          </fieldset>
+        }
         @if (ex.durationMin) {
           <label class="check-row">
             <input type="checkbox" [ngModel]="useExamDuration()" (ngModelChange)="useExamDuration.set($event)" />
@@ -142,7 +158,7 @@
       <button
         type="button"
         class="btn btn-primary"
-        [disabled]="starting() || (mode() === 'EXAM' && !selectedExamId()) || (mode() === 'CUSTOM' && matchingCount() === 0)"
+        [disabled]="starting() || (mode() === 'EXAM' && (!selectedExamId() || needsVariant())) || (mode() === 'CUSTOM' && matchingCount() === 0)"
         (click)="start()"
       >
         {{ starting() ? 'Criando...' : 'Iniciar simulado' }}

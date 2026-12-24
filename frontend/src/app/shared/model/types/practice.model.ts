@@ -21,6 +21,8 @@ export interface PracticeExamOption {
   durationMin: number | null;
   answerKeyStatus: AnswerKeyStatus;
   questionCount: number;
+  /** Versões da prova (ex.: ["Espanhol", "Inglês"]); vazio = prova única */
+  variants: string[];
 }
 
 export interface PracticeOptions {
@@ -89,6 +91,8 @@ export interface PracticeDetail extends PracticeSummary {
 export interface CreatePracticeRequest {
   mode: PracticeMode;
   examId?: string;
+  /** Versão escolhida (obrigatória quando a prova tem versões) */
+  examVariant?: string;
   filters?: CustomPracticeFilters;
   limit?: number;
   correctionMode?: CorrectionMode;

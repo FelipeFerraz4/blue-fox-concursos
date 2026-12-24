@@ -63,7 +63,7 @@
         @for (q of detail.questions; track q.id) {
           <article class="q-card" [class.q-warn]="q.needsImage || q.importConfidence === 'baixa'">
             <div class="q-head">
-              <strong>Questão {{ q.number ?? '—' }}</strong>
+              <strong>Questão {{ q.number ?? '—' }}@if (q.variant) { ({{ q.variant }}) }</strong>
               @if (q.section) {
                 <span class="muted small">{{ q.section }}</span>
               }

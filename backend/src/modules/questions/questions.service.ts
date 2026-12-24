@@ -243,12 +243,23 @@ export class QuestionsService {
     if (exams.length !== examIds.length) throw notFound('Exam');
     if (exams.some((e) => e.archivedAt && !keptExams.has(e.id))) throw parentArchived('Exam');
     for (const link of dto.exams) {
-      const taken = await this.prisma.examQuestion.findFirst({
+      const variant = clean(link.variant) ?? '';
+      const others = await this.prisma.examQuestion.findMany({
         where: { examId: link.examId, number: link.number, ...(current ? { questionId: { not: current.id } } : {}) },
+        select: { variant: true },
       });
-      if (taken) {
-        const exam = exams.find((e) => e.id === link.examId);
-        throw duplicate(`Question number ${link.number} in ${exam ? examLabel(exam) : 'this exam'}`);
+      const exam = exams.find((e) => e.id === link.examId);
+      const where = exam ? examLabel(exam) : 'this exam';
+      if (others.some((o) => o.variant === variant)) {
+        throw duplicate(`Question number ${link.number}${variant ? ` (${variant})` : ''} in ${where}`);
+      }
+      // Um número é comum ou só tem versões: nunca os dois
+      if (others.length > 0 && (variant === '') !== others.every((o) => o.variant === '')) {
+        throw invalid(
+          variant
+            ? `Question ${link.number} is common to every version of ${where}; it cannot have a version.`
+            : `Question ${link.number} has versions in ${where}; choose the version.`,
+        );
       }
     }
 
@@ -278,7 +289,12 @@ export class QuestionsService {
       fingerprint,
       alternatives,
       topics: dto.topics.map((t) => ({ topicId: t.topicId, isPrimary: t.isPrimary })),
-      exams: dto.exams.map((e) => ({ examId: e.examId, number: e.number, section: clean(e.section) })),
+      exams: dto.exams.map((e) => ({
+        examId: e.examId,
+        number: e.number,
+        section: clean(e.section),
+        variant: clean(e.variant) ?? '',
+      })),
     };
   }
 }
@@ -317,7 +333,13 @@ function examLabel(exam: ExamLabelRow): string {
 }
 
 function examLinks(row: QuestionRow): ExamLinkView[] {
-  return row.exams.map((l) => ({ examId: l.examId, number: l.number, section: l.section, label: examLabel(l.exam) }));
+  return row.exams.map((l) => ({
+    examId: l.examId,
+    number: l.number,
+    section: l.section,
+    variant: l.variant || null,
+    label: examLabel(l.exam),
+  }));
 }
 
 function toSummary(row: QuestionRow, topics: Map<string, TopicNode>): QuestionSummaryDto {

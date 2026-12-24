@@ -73,3 +73,6 @@
   font-size: 0.85rem;
   margin: 0;
 }
+
+.variant-field { border: 0; padding: 0; margin: 0; min-width: 0; }
+.variant-field legend { padding: 0; margin-bottom: 0.5rem; }

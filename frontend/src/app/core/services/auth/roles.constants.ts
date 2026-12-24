@@ -45,3 +45,6 @@ export const ROLE_HINTS: Record<ManageableRole, string> = {
 
 /** Cadastros: editor e admin criam e editam; só o admin arquiva e exclui. */
 export const CATALOG_EDIT_ROLES: KeycloakRole[] = [KeycloakRole.QUIZ_ADMIN, KeycloakRole.QUIZ_EDITOR];
+
+/** Quem vê a página Gestão (cada card ainda filtra pelo próprio papel). */
+export const MANAGE_ROLES: KeycloakRole[] = [KeycloakRole.QUIZ_ADMIN, KeycloakRole.QUIZ_EDITOR];

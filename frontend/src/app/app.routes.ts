@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
-import { CATALOG_EDIT_ROLES, KeycloakRole, QUIZ_ACCESS_ROLES, QUIZ_IMPORT_ROLES } from './core/services/auth/roles.constants';
+import { CATALOG_EDIT_ROLES, KeycloakRole, MANAGE_ROLES, QUIZ_ACCESS_ROLES, QUIZ_IMPORT_ROLES } from './core/services/auth/roles.constants';
 import { HomePage } from './features/pages/home/home';
 
 export const routes: Routes = [
@@ -33,6 +33,14 @@ export const routes: Routes = [
         path: 'desempenho',
         title: 'Desempenho · Blue Fox Concursos',
         loadComponent: () => import('./features/pages/desempenho/desempenho').then((m) => m.DesempenhoPage),
+      },
+      {
+        // Atalhos para as telas de administração (cada card filtra pelo papel da rota)
+        path: 'gestao',
+        title: 'Gestão · Blue Fox Concursos',
+        canActivate: [authGuard],
+        data: { roles: MANAGE_ROLES },
+        loadComponent: () => import('./features/pages/gestao/gestao').then((m) => m.GestaoPage),
       },
       {
         path: 'admin/painel',

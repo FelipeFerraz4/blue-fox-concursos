@@ -65,6 +65,17 @@ export class ExamLinkInput {
   @IsString()
   @MaxLength(120)
   section?: string | null;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    example: 'Inglês',
+    description: 'Exam version (foreign language choice); empty = common to every version',
+  })
+  @IsOptional()
+  @optional()
+  @IsString()
+  @MaxLength(60)
+  variant?: string | null;
 }
 
 export class BaseTextInput {
@@ -192,6 +203,7 @@ export class ExamLinkView {
   @ApiProperty() examId: string;
   @ApiProperty() number: number;
   @ApiProperty({ nullable: true, type: String }) section: string | null;
+  @ApiProperty({ nullable: true, type: String, example: 'Inglês' }) variant: string | null;
   @ApiProperty({ example: 'Transpetro · PSP (2026) · Analista · 11/08/2026' }) label: string;
 }
 

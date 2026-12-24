@@ -11,7 +11,8 @@
     "enfase": null,
     "tipo": "MULTIPLA_ESCOLHA",
     "duracaoMin": null,
-    "gabaritoTipo": "PRELIMINAR"
+    "gabaritoTipo": "PRELIMINAR",
+    "versoes": null
   },
   "textosBase": [
     {
@@ -25,6 +26,7 @@
   "questoes": [
     {
       "numero": 1,
+      "versao": null,
       "secao": null,
       "textoBase": null,
       "enunciado": "",

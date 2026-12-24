@@ -14,6 +14,8 @@ export interface PreviewExamSummary {
   date: string | null;
   questionType: QuestionType;
   answerKeyStatus: AnswerKeyStatus;
+  /** Versões do arquivo (ex.: ["Inglês", "Espanhol"]); vazio = prova única */
+  variants: string[];
   willCreate: {
     board: boolean;
     agency: boolean;
@@ -32,6 +34,7 @@ export interface PreviewTopicMatch {
 export interface AnswerKeyDiff {
   questionId: string;
   number: number;
+  variant: string | null;
   previousAnswer: string | null;
   newAnswer: string | null;
   previousAnnulled: boolean;
@@ -40,6 +43,7 @@ export interface AnswerKeyDiff {
 
 export interface PreviewQuestion {
   number: number;
+  variant: string | null;
   statementPreview: string;
   type: QuestionType;
   answer: string | null;
@@ -98,6 +102,7 @@ export interface ImportBatchSummary {
 export interface BatchQuestionView {
   id: string;
   number: number | null;
+  variant: string | null;
   section: string | null;
   type: QuestionType;
   status: string;
@@ -127,6 +132,7 @@ export interface ExistingExamItem {
   specialty: string | null;
   answerKeyStatus: AnswerKeyStatus;
   questionCount: number;
+  variants: string[];
   hasPendingBatch: boolean;
 }
 
