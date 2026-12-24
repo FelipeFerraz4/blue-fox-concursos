@@ -1,16 +1,17 @@
 name: Quality Gate & Deploy
 
-# CI em todo push na develop e em PR para a main; o deploy (CD) só roda no push na main.
+# CI no PR para a main (develop → main) e no push na main; o deploy (CD) só roda no push na main.
+# Push na develop sozinho não roda: com o PR aberto, cada commit novo já dispara o run do PR.
 on:
   push:
-    branches: [ "main", "develop" ]
+    branches: [ "main" ]
   pull_request:
     branches: [ "main" ]
   workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  # Na develop/PR um push novo cancela o anterior; na main nunca, para não interromper um deploy no meio
+  # No PR um push novo cancela o anterior; na main nunca, para não interromper um deploy no meio
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
