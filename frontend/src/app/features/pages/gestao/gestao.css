@@ -1,0 +1,113 @@
+/* Mobile first: uma coluna; a partir de 640px, quantas couberem. */
+.lead {
+  margin: 0.25rem 0 1.5rem;
+  color: var(--text-muted);
+}
+
+.group + .group {
+  margin-top: 1.75rem;
+}
+
+h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.cards {
+  display: grid;
+  gap: 0.75rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* O link do título se estende sobre o card inteiro */
+.manage-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  min-height: var(--touch);
+  padding: 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.manage-card:hover {
+  border-color: var(--link);
+  transform: translateY(-2px);
+}
+
+.manage-card:focus-within {
+  outline: 3px solid var(--link);
+  outline-offset: 2px;
+}
+
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex-shrink: 0;
+  border-radius: var(--radius-md);
+  background: var(--surface-brand);
+  color: var(--link);
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+}
+
+h3 {
+  margin: 0;
+  font-size: 1.0625rem;
+}
+
+h3 a {
+  color: var(--text-strong);
+  text-decoration: none;
+}
+
+h3 a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+h3 a:focus-visible {
+  outline: none; /* o contorno fica no card inteiro (:focus-within) */
+}
+
+.text p {
+  margin: 0.125rem 0 0;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+.arrow {
+  color: var(--text-muted);
+}
+
+@media (min-width: 640px) {
+  .cards {
+    grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .manage-card {
+    transition: none;
+  }
+
+  .manage-card:hover {
+    transform: none;
+  }
+}

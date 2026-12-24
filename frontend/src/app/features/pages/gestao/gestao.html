@@ -1,0 +1,20 @@
+<h1>Gestão</h1>
+<p class="lead">As telas para cuidar do banco de questões, dos usuários e da moderação.</p>
+
+@for (group of groups(); track group.title; let gi = $index) {
+  <section class="group" [attr.aria-labelledby]="'gestao-grupo-' + gi">
+    <h2 [id]="'gestao-grupo-' + gi">{{ group.title }}</h2>
+    <ul class="cards">
+      @for (card of group.cards; track card.path) {
+        <li class="manage-card">
+          <span class="icon"><app-nav-icon [name]="card.icon" /></span>
+          <div class="text">
+            <h3><a [routerLink]="card.path">{{ card.label }}</a></h3>
+            <p>{{ card.description }}</p>
+          </div>
+          <span class="arrow" aria-hidden="true">→</span>
+        </li>
+      }
+    </ul>
+  </section>
+}
