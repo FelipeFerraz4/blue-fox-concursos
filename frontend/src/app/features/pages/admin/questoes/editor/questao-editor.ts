@@ -135,15 +135,16 @@ export class QuestaoEditorPage implements OnInit {
       explanation: q.explanation ?? '',
     });
     this.exams.clear();
-    for (const link of q.exams) this.exams.push(this.examGroup(link.examId, link.number, link.section ?? ''));
+    for (const link of q.exams) this.exams.push(this.examGroup(link.examId, link.number, link.section ?? '', link.variant ?? ''));
     this.topicLinks.set(q.topics.map((t) => ({ topicId: t.topicId, isPrimary: t.isPrimary })));
   }
 
-  protected examGroup(examId = '', number: number | null = null, section = '') {
+  protected examGroup(examId = '', number: number | null = null, section = '', variant = '') {
     return this.fb.group({
       examId: [examId, Validators.required],
       number: [number, [Validators.required, Validators.min(1), Validators.max(500)]],
       section: [section, Validators.maxLength(120)],
+      variant: [variant, Validators.maxLength(60)],
     });
   }
 
@@ -239,7 +240,12 @@ export class QuestaoEditorPage implements OnInit {
       annulled: v.annulled,
       explanation: v.explanation.trim() || null,
       topics: this.topicLinks(),
-      exams: v.exams.map((e) => ({ examId: e.examId ?? '', number: Number(e.number), section: e.section?.trim() || null })),
+      exams: v.exams.map((e) => ({
+        examId: e.examId ?? '',
+        number: Number(e.number),
+        section: e.section?.trim() || null,
+        variant: e.variant?.trim() || null,
+      })),
     };
     const current = this.question();
     this.saving.set(true);

@@ -31,7 +31,7 @@ const mc = (overrides: Partial<SaveQuestionDto> = {}): SaveQuestionDto => ({
   ...overrides,
 });
 
-function setup(opts: { duplicateId?: string; numberTaken?: boolean; topicArchived?: boolean } = {}) {
+function setup(opts: { duplicateId?: string; numberTaken?: boolean; numberVersioned?: boolean; topicArchived?: boolean } = {}) {
   const created = { id: 'q1' };
   const row = {
     id: 'q1', type: 'MULTIPLE_CHOICE', status: 'APPROVED', statement: 'x', baseTextId: null, baseText: null, answer: 'B', annulled: false,
@@ -63,7 +63,11 @@ function setup(opts: { duplicateId?: string; numberTaken?: boolean; topicArchive
         ),
       ),
     },
-    examQuestion: { findFirst: vi.fn().mockResolvedValue(opts.numberTaken ? { questionId: 'other' } : null) },
+    examQuestion: {
+      findMany: vi.fn().mockResolvedValue(
+        opts.numberTaken ? [{ variant: '' }] : opts.numberVersioned ? [{ variant: 'Inglês' }, { variant: 'Espanhol' }] : [],
+      ),
+    },
     question: {
       findFirst: vi.fn().mockResolvedValue(opts.duplicateId ? { id: opts.duplicateId } : null),
       findUnique: vi.fn().mockResolvedValue(row),
@@ -152,6 +156,24 @@ describe('QuestionsService', () => {
     const body = await errorBody(service.create(mc({ exams: [{ examId: 'e1', number: 21 }] }), ADMIN));
     expect(body).toMatchObject({ code: 'DUPLICATE' });
     expect(String(body.message)).toContain('Question number 21 in Transpetro · PSP (2025) · Analista · 15/03/2025');
+  });
+
+  it('versões da prova: mesmo número em versão nova passa; comum em número com versões, não', async () => {
+    const ok = setup({ numberVersioned: true });
+    await ok.service.create(mc({ exams: [{ examId: 'e1', number: 6, variant: 'Francês' }] }), ADMIN);
+
+    const repeated = setup({ numberVersioned: true });
+    const dup = await errorBody(repeated.service.create(mc({ exams: [{ examId: 'e1', number: 6, variant: 'Inglês' }] }), ADMIN));
+    expect(dup).toMatchObject({ code: 'DUPLICATE' });
+    expect(String(dup.message)).toContain('Question number 6 (Inglês)');
+
+    const common = setup({ numberVersioned: true });
+    const mixed = await errorBody(common.service.create(mc({ exams: [{ examId: 'e1', number: 6 }] }), ADMIN));
+    expect(mixed).toMatchObject({ code: 'INVALID_QUESTION' });
+
+    const taken = setup({ numberTaken: true });
+    const withVariant = await errorBody(taken.service.create(mc({ exams: [{ examId: 'e1', number: 21, variant: 'Inglês' }] }), ADMIN));
+    expect(withVariant).toMatchObject({ code: 'INVALID_QUESTION' });
   });
 
   it('cria o texto-base junto e grava o vínculo', async () => {

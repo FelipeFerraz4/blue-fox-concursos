@@ -6,6 +6,8 @@ export interface ExamLink {
   examId: string;
   number: number;
   section: string | null;
+  /** Versão da prova (ex.: "Inglês"); null = comum a todas */
+  variant: string | null;
   label: string;
 }
 
@@ -55,7 +57,7 @@ export interface QuestionPayload {
   annulled: boolean;
   explanation: string | null;
   topics: { topicId: string; isPrimary: boolean }[];
-  exams: { examId: string; number: number; section: string | null }[];
+  exams: { examId: string; number: number; section: string | null; variant: string | null }[];
 }
 
 export interface QuestionFilters {

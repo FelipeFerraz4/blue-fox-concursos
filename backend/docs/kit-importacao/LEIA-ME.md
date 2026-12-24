@@ -34,6 +34,10 @@ Com este kit você transforma o PDF de uma prova de concurso em um arquivo que o
 - Se o sistema já tiver uma árvore de temas, a tela **Importar prova** oferece o prompt já com essa árvore. Use esse em vez do `PROMPT.md`, para a IA reaproveitar os temas que já existem.
 - Usuários do ChatGPT podem criar um **GPT personalizado**, e do Gemini um **Gem**, colando o conteúdo de `PROMPT.md` nas instruções. Assim não precisa colar o prompt toda vez.
 
+## Prova com língua estrangeira à escolha?
+
+Quando o candidato escolhe Inglês ou Espanhol, o caderno traz as questões dessa parte duas vezes, com o mesmo número. Não precisa escolher: a IA extrai as duas versões num arquivo só (o prompt já explica como, com `"versoes"` na prova e `"versao"` em cada questão que muda). Na hora do simulado da prova original, cada pessoa escolhe a língua que fez.
+
 ## Gabarito saiu definitivo depois?
 
 Gere de novo só com o gabarito definitivo (ou peça à IA para atualizar o JSON que você já tem, trocando `"gabaritoTipo": "DEFINITIVO"` e as respostas que mudaram) e envie. O sistema reconhece as questões que já existem e só atualiza respostas e anulações.

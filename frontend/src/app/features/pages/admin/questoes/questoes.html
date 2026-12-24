@@ -81,7 +81,7 @@
         <a class="card item" [routerLink]="['/admin/questoes', q.id]">
           <span class="badges">
             @for (link of q.exams.slice(0, 2); track link.examId) {
-              <span class="badge badge-brand" [title]="link.label">Q{{ link.number }} · {{ link.label.split(' · ')[0] }}</span>
+              <span class="badge badge-brand" [title]="link.label">Q{{ link.number }}@if (link.variant) { ({{ link.variant }}) } · {{ link.label.split(' · ')[0] }}</span>
             }
             @if (q.exams.length > 2) { <span class="badge">+{{ q.exams.length - 2 }} provas</span> }
             @if (!q.exams.length) { <span class="badge">Avulsa</span> }

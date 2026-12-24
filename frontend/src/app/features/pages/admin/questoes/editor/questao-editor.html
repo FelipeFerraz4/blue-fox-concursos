@@ -159,6 +159,11 @@
               <label [for]="'exam-section-' + i">Seção <span class="hint">(opcional)</span></label>
               <input [id]="'exam-section-' + i" class="input" formControlName="section" placeholder="Conhecimentos Específicos" />
             </div>
+            <div class="field exam-variant">
+              <label [for]="'exam-variant-' + i">Versão <span class="hint">(só língua à escolha)</span></label>
+              <input [id]="'exam-variant-' + i" class="input" formControlName="variant" placeholder="Inglês" [attr.aria-describedby]="'exam-variant-hint-' + i" />
+              <span class="hint" [id]="'exam-variant-hint-' + i">Vazio = questão comum a todas as versões.</span>
+            </div>
             <button type="button" class="btn btn-ghost btn-sm remove-exam" (click)="removeExam(i)">Tirar<span class="sr-only"> esta prova</span></button>
           </div>
         }

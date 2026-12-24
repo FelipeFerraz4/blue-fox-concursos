@@ -132,4 +132,51 @@ describe('PracticeService', () => {
     expect(res.answer).toBe('B');
     expect(res.explanation).toBe('TCP é orientado a conexão.');
   });
+
+  describe('prova original com versões (língua estrangeira)', () => {
+    const approved = { status: 'APPROVED', batch: null };
+    const link = (questionId: string, number: number, variant = '') => ({
+      questionId,
+      number,
+      variant,
+      question: { id: questionId, ...approved },
+    });
+    const exam = {
+      id: 'exam-1',
+      questionType: QuestionType.MULTIPLE_CHOICE,
+      durationMin: 300,
+      questions: [link('q1', 1), link('q2-en', 2, 'Inglês'), link('q2-es', 2, 'Espanhol'), link('q3', 3)],
+    };
+
+    function setup() {
+      const create = vi.fn().mockResolvedValue({ id: 'sim-1' });
+      const prisma = {
+        exam: { findUnique: vi.fn().mockResolvedValue(exam) },
+        practiceExam: { create },
+      } as unknown as PrismaService;
+      const service = new PracticeService(prisma);
+      vi.spyOn(service, 'getById').mockResolvedValue({} as Awaited<ReturnType<PracticeService['getById']>>);
+      return { service, create };
+    }
+    const actor = { sub: 'user-1', roles: [] };
+
+    it('monta as comuns mais as da versão escolhida e guarda a versão', async () => {
+      const { service, create } = setup();
+      await service.create({ mode: PracticeMode.EXAM, examId: 'exam-1', examVariant: 'Espanhol' }, actor);
+      const data = (create.mock.calls[0][0] as { data: { examVariant: string; questions: { create: { questionId: string; order: number }[] } } }).data;
+      expect(data.examVariant).toBe('Espanhol');
+      expect(data.questions.create.map((q) => q.questionId)).toEqual(['q1', 'q2-es', 'q3']);
+      expect(data.questions.create.map((q) => q.order)).toEqual([1, 2, 3]);
+    });
+
+    it('exige a versão quando a prova tem versões', async () => {
+      const { service } = setup();
+      await expect(service.create({ mode: PracticeMode.EXAM, examId: 'exam-1' }, actor)).rejects.toMatchObject({
+        response: { code: 'VARIANT_REQUIRED' },
+      });
+      await expect(
+        service.create({ mode: PracticeMode.EXAM, examId: 'exam-1', examVariant: 'Francês' }, actor),
+      ).rejects.toMatchObject({ response: { code: 'VARIANT_REQUIRED' } });
+    });
+  });
 });

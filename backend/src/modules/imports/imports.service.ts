@@ -26,7 +26,7 @@ import type {
   PreviewQuestionDto,
   PreviewTopicMatchDto,
 } from './imports.dto.js';
-import type { ImportPayloadV1 } from './imports.types.js';
+import { questionKey, questionLabel, questionVariant, type ImportPayloadV1 } from './imports.types.js';
 import { buildZip } from './zip-builder.js';
 
 type TopicRow = { id: string; name: string; slug: string; path: string; parentId: string | null; depth: number; archivedAt: Date | null };
@@ -73,6 +73,7 @@ export class ImportsService {
           },
         },
         _count: { select: { questions: true } },
+        questions: { where: { variant: { not: '' } }, distinct: ['variant'], select: { variant: true } },
         importBatches: { where: { status: ImportBatchStatus.PENDING }, select: { id: true } },
       },
     });
@@ -86,6 +87,7 @@ export class ImportsService {
       specialty: e.position.specialty,
       answerKeyStatus: e.answerKeyStatus,
       questionCount: e._count.questions,
+      variants: e.questions.map((q) => q.variant).sort((a, b) => a.localeCompare(b, 'pt-BR')),
       hasPendingBatch: e.importBatches.length > 0,
     }));
   }
@@ -142,7 +144,7 @@ export class ImportsService {
         where: { examId },
         include: { question: true },
       });
-      const existingByNumber = new Map(existingExamLinks.map((l) => [l.number, l.question]));
+      const existingByKey = new Map(existingExamLinks.map((l) => [questionKey(l.number, l.variant), l.question]));
 
       const batch = await tx.importBatch.create({
         data: {
@@ -163,7 +165,8 @@ export class ImportsService {
       const baseTextContentByRef = new Map((payload.textosBase ?? []).map((b) => [b.ref, b.conteudo]));
 
       for (const q of payload.questoes) {
-        const existingOnExam = existingByNumber.get(q.numero);
+        const variant = questionVariant(q);
+        const existingOnExam = existingByKey.get(questionKey(q.numero, variant));
         if (existingOnExam) {
           // Atualização de gabarito (preliminar -> definitivo ou reenvio)
           const nextAnswer = q.anulada ? null : q.gabarito;
@@ -188,7 +191,7 @@ export class ImportsService {
         const duplicate = await tx.question.findFirst({ where: { fingerprint: fp }, select: { id: true } });
         if (duplicate) {
           await tx.examQuestion.create({
-            data: { examId, questionId: duplicate.id, number: q.numero, section: q.secao?.trim() || null },
+            data: { examId, questionId: duplicate.id, number: q.numero, variant, section: q.secao?.trim() || null },
           });
           linkedCount++;
           continue;
@@ -217,7 +220,7 @@ export class ImportsService {
             importNotes: q.observacoes?.trim() || null,
             alternatives: alternatives.length ? { create: alternatives } : undefined,
             topics: { create: topicLinks },
-            exams: { create: { examId, number: q.numero, section: q.secao?.trim() || null } },
+            exams: { create: { examId, number: q.numero, variant, section: q.secao?.trim() || null } },
           },
         });
         createdCount++;
@@ -332,6 +335,7 @@ export class ImportsService {
         return {
           id: q.id,
           number: link?.number ?? null,
+          variant: link?.variant || null,
           section: link?.section ?? null,
           type: q.type,
           status: q.status,
@@ -355,7 +359,7 @@ export class ImportsService {
           topics: q.topics.map((t) => ({ id: t.topicId, label: topicLabel(t.topicId), isPrimary: t.isPrimary })),
         };
       })
-      .sort((a, b) => (a.number ?? 9999) - (b.number ?? 9999));
+      .sort((a, b) => (a.number ?? 9999) - (b.number ?? 9999) || (a.variant ?? '').localeCompare(b.variant ?? ''));
 
     return {
       id: batch.id,
@@ -501,29 +505,7 @@ export class ImportsService {
     }
 
     if (!merged.payload || errors.length > 0) {
-      return {
-        payload: merged.payload,
-        preview: {
-          valid: false,
-          errors,
-          warnings,
-          exam: null,
-          isAnswerKeyUpdate: false,
-          answerKeyDiffs: [],
-          topics: [],
-          questions: [],
-          summary: {
-            total: merged.payload?.questoes?.length ?? 0,
-            newCount: 0,
-            linkedCount: 0,
-            updatedCount: 0,
-            unchangedCount: 0,
-            needsImageCount: 0,
-            lowConfidenceCount: 0,
-            newTopicsCount: 0,
-          },
-        },
-      };
+      return { payload: merged.payload, preview: { ...emptyPreview(merged.payload), errors, warnings } };
     }
 
     const payload = merged.payload;
@@ -589,11 +571,17 @@ export class ImportsService {
           include: { question: { select: { id: true, answer: true, annulled: true } } },
         })
       : [];
-    const existingByNumber = new Map(existingExamLinks.map((l) => [l.number, l.question]));
+    const existingByKey = new Map(existingExamLinks.map((l) => [questionKey(l.number, l.variant), l.question]));
+
+    // A regra "comum ou em todas as versões" vale também contra o que já está na prova
+    const conflicts = findVariantConflicts(existingExamLinks, payload);
+    if (conflicts.length > 0) {
+      return { payload, preview: { ...emptyPreview(payload), errors: conflicts, warnings } };
+    }
 
     // Fingerprints para detectar duplicatas em outras provas
     const baseTextByRef = new Map((payload.textosBase ?? []).map((b) => [b.ref, b.conteudo]));
-    const fpByNumber = new Map<number, string>();
+    const fpByKey = new Map<string, string>();
     for (const q of payload.questoes) {
       const alts = q.alternativas
         ? Object.entries(q.alternativas).map(([letter, text]) => ({ letter, text }))
@@ -603,11 +591,11 @@ export class ImportsService {
         baseText: q.textoBase ? (baseTextByRef.get(q.textoBase) ?? null) : null,
         alternatives: alts,
       });
-      fpByNumber.set(q.numero, fp);
+      fpByKey.set(questionKey(q.numero, questionVariant(q)), fp);
     }
 
     const dupRows = await this.prisma.question.findMany({
-      where: { fingerprint: { in: [...fpByNumber.values()] } },
+      where: { fingerprint: { in: [...fpByKey.values()] } },
       select: { id: true, fingerprint: true },
     });
     const dupByFp = new Map(dupRows.map((d) => [d.fingerprint, d.id]));
@@ -623,8 +611,10 @@ export class ImportsService {
 
     for (const q of payload.questoes) {
       const nextAnswer = q.anulada ? null : q.gabarito;
-      const existingOnExam = existingByNumber.get(q.numero);
-      const dupId = dupByFp.get(fpByNumber.get(q.numero)!) ?? null;
+      const variant = questionVariant(q);
+      const key = questionKey(q.numero, variant);
+      const existingOnExam = existingByKey.get(key);
+      const dupId = dupByFp.get(fpByKey.get(key)!) ?? null;
 
       let action: PreviewQuestionDto['action'] = 'create';
       if (existingOnExam) {
@@ -634,6 +624,7 @@ export class ImportsService {
           answerKeyDiffs.push({
             questionId: existingOnExam.id,
             number: q.numero,
+            variant: variant || null,
             previousAnswer: existingOnExam.answer,
             newAnswer: nextAnswer,
             previousAnnulled: existingOnExam.annulled,
@@ -656,6 +647,7 @@ export class ImportsService {
 
       questions.push({
         number: q.numero,
+        variant: variant || null,
         statementPreview: previewText(q.enunciado, 140),
         type: examType,
         answer: nextAnswer,
@@ -689,6 +681,7 @@ export class ImportsService {
           date: p.data ?? null,
           questionType: examType,
           answerKeyStatus,
+          variants: (p.versoes ?? []).map((v) => v.trim()),
           willCreate: {
             board: !board,
             agency: !agency,
@@ -784,7 +777,8 @@ export class ImportsService {
           date: new Date(`${p.data ?? `${p.ano}-01-01`}T00:00:00.000Z`),
           questionType: examType,
           durationMin: p.duracaoMin ?? null,
-          totalQuestions: payload.questoes.length,
+          // O candidato responde uma versão só: conta os números, não as linhas do arquivo
+          totalQuestions: new Set(payload.questoes.map((q) => q.numero)).size,
           answerKeyStatus: p.gabaritoTipo === 'DEFINITIVO' ? AnswerKeyStatus.FINAL : AnswerKeyStatus.PRELIMINARY,
         },
       });
@@ -906,4 +900,66 @@ function formatExamLabel(exam: {
   const code = exam.code ? `Prova ${exam.code}` : 'Prova';
   const spec = exam.position.specialty ? ` · ${exam.position.specialty}` : '';
   return `${exam.position.contest.board.acronym} · ${agency} ${exam.position.contest.year} · ${code}${spec}`;
+}
+
+function emptyPreview(payload: ImportPayloadV1 | null): ImportPreviewDto {
+  return {
+    valid: false,
+    errors: [],
+    warnings: [],
+    exam: null,
+    isAnswerKeyUpdate: false,
+    answerKeyDiffs: [],
+    topics: [],
+    questions: [],
+    summary: {
+      total: payload?.questoes?.length ?? 0,
+      newCount: 0,
+      linkedCount: 0,
+      updatedCount: 0,
+      unchangedCount: 0,
+      needsImageCount: 0,
+      lowConfidenceCount: 0,
+      newTopicsCount: 0,
+    },
+  };
+}
+
+/**
+ * Compara as versões do arquivo com as que a prova já tem no banco: um número que já é comum
+ * não pode ganhar versão (e vice-versa), e a prova não pode trocar de lista de versões.
+ */
+export function findVariantConflicts(
+  existing: { number: number; variant: string }[],
+  payload: ImportPayloadV1,
+): string[] {
+  if (existing.length === 0) return [];
+  const errors: string[] = [];
+  const existingVariants = new Set(existing.map((l) => l.variant).filter(Boolean));
+  const fileVariants = new Set((payload.prova.versoes ?? []).map((v) => v.trim()));
+  const fileUsesVariants = payload.questoes.some((q) => questionVariant(q) !== '');
+  if (existingVariants.size > 0 && fileUsesVariants) {
+    const same = existingVariants.size === fileVariants.size && [...existingVariants].every((v) => fileVariants.has(v));
+    if (!same) {
+      errors.push(
+        `A prova já tem as versões ${[...existingVariants].join(', ')}; o arquivo declara ${[...fileVariants].join(', ') || 'nenhuma'}.`,
+      );
+    }
+  }
+  const existingKind = new Map<number, 'common' | 'variant'>();
+  for (const l of existing) existingKind.set(l.number, l.variant ? 'variant' : 'common');
+  const reported = new Set<number>();
+  for (const q of payload.questoes) {
+    const kind = existingKind.get(q.numero);
+    const fileKind = questionVariant(q) ? 'variant' : 'common';
+    if (kind && kind !== fileKind && !reported.has(q.numero)) {
+      reported.add(q.numero);
+      errors.push(
+        kind === 'common'
+          ? `Questão ${questionLabel(q)}: na prova ela é comum a todas as versões; edite-a no banco antes de importar versões.`
+          : `Questão ${q.numero}: na prova ela tem versões; informe "versao" no arquivo.`,
+      );
+    }
+  }
+  return errors;
 }

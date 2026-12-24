@@ -92,6 +92,9 @@
           </p>
           <div class="badge-row">
             <span class="badge badge-brand">{{ ex.questionType === 'TRUE_FALSE' ? 'Certo/Errado' : 'Múltipla escolha' }}</span>
+            @if (ex.variants.length) {
+              <span class="badge badge-brand">Versões: {{ ex.variants.join(', ') }}</span>
+            }
             <span class="badge" [class.badge-warning]="ex.answerKeyStatus === 'PRELIMINARY'" [class.badge-success]="ex.answerKeyStatus === 'FINAL'">
               Gabarito {{ ex.answerKeyStatus === 'FINAL' ? 'definitivo' : 'preliminar' }}
             </span>
@@ -122,7 +125,7 @@
             <ul class="diff-list">
               @for (d of p.answerKeyDiffs; track d.questionId) {
                 <li>
-                  <strong>Questão {{ d.number }}:</strong>
+                  <strong>Questão {{ d.number }}@if (d.variant) { ({{ d.variant }}) }:</strong>
                   {{ d.previousAnnulled ? 'Anulada' : (d.previousAnswer ?? '—') }}
                   →
                   <strong>{{ d.newAnnulled ? 'Anulada' : (d.newAnswer ?? '—') }}</strong>
@@ -149,10 +152,10 @@
       <section class="card">
         <h2>Prévia das questões</h2>
         <ul class="q-preview-list">
-          @for (q of p.questions; track q.number) {
+          @for (q of p.questions; track q.number + '|' + (q.variant ?? '')) {
             <li>
               <div class="q-head">
-                <strong>#{{ q.number }}</strong>
+                <strong>#{{ q.number }}@if (q.variant) { ({{ q.variant }}) }</strong>
                 <span class="badge" [class.badge-success]="q.action === 'create'" [class.badge-brand]="q.action === 'link'" [class.badge-warning]="q.action === 'update'">
                   @switch (q.action) {
                     @case ('create') { Nova }

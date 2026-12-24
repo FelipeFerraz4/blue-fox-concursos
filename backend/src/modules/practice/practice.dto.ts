@@ -8,6 +8,7 @@ import {
   IsString,
   IsUUID,
   Max,
+  MaxLength,
   Min,
   ValidateNested,
 } from 'class-validator';
@@ -57,6 +58,12 @@ export class CreatePracticeDto {
   @IsUUID('4')
   examId?: string;
 
+  // Versão da prova original (ex.: "Inglês"); obrigatória quando a prova tem versões
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  examVariant?: string;
+
   @IsOptional()
   @ValidateNested()
   @Type(() => CustomPracticeFiltersDto)
@@ -105,6 +112,8 @@ export interface PracticeExamOptionDto {
   durationMin: number | null;
   answerKeyStatus: AnswerKeyStatus;
   questionCount: number;
+  /** Versões da prova (ex.: ["Espanhol", "Inglês"]); vazio = prova única */
+  variants: string[];
 }
 
 export interface PracticeOptionsDto {

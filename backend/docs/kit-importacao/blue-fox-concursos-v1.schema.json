@@ -22,7 +22,14 @@
         "enfase": { "type": ["string", "null"] },
         "tipo": { "enum": ["MULTIPLA_ESCOLHA", "CERTO_ERRADO"] },
         "duracaoMin": { "type": ["integer", "null"], "minimum": 1 },
-        "gabaritoTipo": { "enum": ["PRELIMINAR", "DEFINITIVO"] }
+        "gabaritoTipo": { "enum": ["PRELIMINAR", "DEFINITIVO"] },
+        "versoes": {
+          "description": "Versões da prova quando parte dela muda conforme a escolha do candidato (ex.: língua estrangeira)",
+          "type": ["array", "null"],
+          "minItems": 2,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        }
       }
     },
     "textosBase": {
@@ -49,6 +56,10 @@
         "additionalProperties": false,
         "properties": {
           "numero": { "type": "integer", "minimum": 1 },
+          "versao": {
+            "description": "Uma das prova.versoes; ausente ou null = questão comum a todas as versões",
+            "type": ["string", "null"]
+          },
           "secao": { "type": ["string", "null"] },
           "textoBase": { "type": ["string", "null"] },
           "enunciado": { "type": "string", "minLength": 1 },

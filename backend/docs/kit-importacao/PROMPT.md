@@ -41,7 +41,13 @@ REGRAS
    nenhum servir.
 9. "confianca": "alta", "media" ou "baixa". Use "baixa" (e explique em "observacoes") se o texto
    estiver ilegível, a figura for essencial ou o gabarito estiver incerto.
-10. Se a resposta for ficar longa demais, pare ao final de uma questão e escreva apenas
+10. Língua estrangeira (ou outra parte que o candidato escolhe): se o caderno traz as mesmas
+    questões em versões diferentes (ex.: 6 a 10 em Inglês e em Espanhol), extraia TODAS as
+    versões. Liste os nomes em "prova.versoes" (ex.: ["Inglês", "Espanhol"]) e ponha
+    "versao": "<nome>" em cada questão que muda; as comuns ficam sem "versao". O mesmo número
+    aparece uma vez por versão, e o gabarito de cada versão vem da coluna/linha dela.
+    Prova sem versões: não use esses campos.
+11. Se a resposta for ficar longa demais, pare ao final de uma questão e escreva apenas
     CONTINUA depois do bloco. Quando eu pedir, continue com as questões seguintes no mesmo
     formato (repita "formato" e "prova"; "textosBase" só se ainda não tiverem sido enviados).
 

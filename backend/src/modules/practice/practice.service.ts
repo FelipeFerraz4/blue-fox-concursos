@@ -55,13 +55,18 @@ export class PracticeService {
 
     const examOptions = exams
       .map((e) => {
-        const visibleCount = e.questions.filter((l) => {
+        const visible = e.questions.filter((l) => {
           if (l.question.status === QuestionStatus.APPROVED) return true;
           if (l.question.status === QuestionStatus.PENDING && l.question.batch?.status === ImportBatchStatus.PENDING) {
             return isAdmin || l.question.batch.submittedById === actor.sub;
           }
           return false;
-        }).length;
+        });
+        // Com versões, o candidato faz uma só: conta os números, não as linhas
+        const visibleCount = new Set(visible.map((l) => l.number)).size;
+        const variants = [...new Set(e.questions.map((l) => l.variant).filter(Boolean))].sort((a, b) =>
+          a.localeCompare(b, 'pt-BR'),
+        );
         return {
           id: e.id,
           label: formatExamLabel(e),
@@ -69,6 +74,7 @@ export class PracticeService {
           durationMin: e.durationMin,
           answerKeyStatus: e.answerKeyStatus,
           questionCount: visibleCount,
+          variants,
         };
       })
       .filter((e) => e.questionCount > 0);
@@ -120,7 +126,20 @@ export class PracticeService {
     }
 
     const isAdmin = actor.roles.includes(KeycloakRole.QUIZ_ADMIN);
+    const variants = new Set(exam.questions.map((l) => l.variant).filter(Boolean));
+    const examVariant = dto.examVariant?.trim() || null;
+    if (variants.size > 0 && (!examVariant || !variants.has(examVariant))) {
+      throw new BadRequestException({
+        statusCode: 400,
+        code: 'VARIANT_REQUIRED',
+        message: `Escolha a versão da prova: ${[...variants].sort((a, b) => a.localeCompare(b, 'pt-BR')).join(', ')}.`,
+      });
+    }
+    if (variants.size === 0 && examVariant) {
+      throw new BadRequestException({ statusCode: 400, code: 'INVALID_VARIANT', message: 'Esta prova não tem versões.' });
+    }
     const links = exam.questions.filter((l) => {
+      if (l.variant && l.variant !== examVariant) return false;
       if (l.question.status === QuestionStatus.APPROVED) return true;
       if (l.question.status === QuestionStatus.PENDING && l.question.batch?.status === ImportBatchStatus.PENDING) {
         return isAdmin || l.question.batch.submittedById === actor.sub;
@@ -142,6 +161,7 @@ export class PracticeService {
         userId: actor.sub,
         mode: PracticeMode.EXAM,
         examId: exam.id,
+        examVariant,
         correctionMode: dto.correctionMode ?? CorrectionMode.END,
         trueFalsePenalty,
         durationMin: dto.durationMin !== undefined ? dto.durationMin : exam.durationMin,
@@ -214,7 +234,7 @@ export class PracticeService {
       correctionMode: p.correctionMode,
       trueFalsePenalty: p.trueFalsePenalty,
       durationMin: p.durationMin,
-      examLabel: p.exam ? formatExamLabel(p.exam) : null,
+      examLabel: p.exam ? withVariant(formatExamLabel(p.exam), p.examVariant) : null,
       totalQuestions: p.questions.length,
       answeredCount: p.questions.filter((q) => q.selectedAnswer !== null).length,
       correctCount: p.correctCount,
@@ -303,7 +323,7 @@ export class PracticeService {
       correctionMode: practice.correctionMode,
       trueFalsePenalty: practice.trueFalsePenalty,
       durationMin: practice.durationMin,
-      examLabel: practice.exam ? formatExamLabel(practice.exam) : null,
+      examLabel: practice.exam ? withVariant(formatExamLabel(practice.exam), practice.examVariant) : null,
       totalQuestions: questions.length,
       answeredCount: questions.filter((q) => q.selectedAnswer !== null).length,
       correctCount: practice.correctCount,
@@ -594,4 +614,9 @@ async function updateReviewItem(
       nextReviewAt: new Date(now.getTime() + nextInterval * 86_400_000),
     },
   });
+}
+
+/** "… · Prova 01 · Inglês" quando o simulado usa uma versão da prova */
+function withVariant(label: string, variant: string | null): string {
+  return variant ? `${label} · ${variant}` : label;
 }

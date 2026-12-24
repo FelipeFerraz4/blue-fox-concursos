@@ -21,6 +21,8 @@ model PracticeExam {
   mode             PracticeMode
   examId           String?
   exam             Exam?          @relation(fields: [examId], references: [id], onDelete: SetNull)
+  // Versão escolhida na prova original (ex.: "Inglês"); null = prova sem versões ou personalizado
+  examVariant      String?
   filters          Json?
   correctionMode   CorrectionMode @default(END)
   trueFalsePenalty Boolean        @default(false)

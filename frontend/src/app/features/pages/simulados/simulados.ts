@@ -38,6 +38,9 @@ export class SimuladosPage implements OnInit {
     this.options().exams.find((e) => e.id === this.selectedExamId()) ?? null,
   );
   protected readonly useExamDuration = signal(true);
+  /** Versão da prova (língua estrangeira); obrigatória quando a prova tem versões */
+  protected readonly selectedVariant = signal('');
+  protected readonly needsVariant = computed(() => (this.selectedExam()?.variants.length ?? 0) > 0 && !this.selectedVariant());
 
   // Modo Personalizado
   protected readonly selectedTopicIds = signal<string[]>([]);
@@ -76,6 +79,7 @@ export class SimuladosPage implements OnInit {
 
   protected onSelectExam(examId: string): void {
     this.selectedExamId.set(examId);
+    this.selectedVariant.set('');
     const exam = this.options().exams.find((e) => e.id === examId);
     if (exam) {
       this.trueFalsePenalty.set(exam.questionType === 'TRUE_FALSE');
@@ -127,6 +131,7 @@ export class SimuladosPage implements OnInit {
           ? await this.practice.create({
               mode: 'EXAM',
               examId: this.selectedExamId(),
+              examVariant: this.selectedVariant() || undefined,
               correctionMode: this.correctionMode(),
               trueFalsePenalty: this.trueFalsePenalty(),
               durationMin: this.useExamDuration() ? (exam?.durationMin ?? null) : null,

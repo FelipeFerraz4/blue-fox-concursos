@@ -2,7 +2,7 @@ import type { PrismaService } from '../../prisma/prisma.service.js';
 import { AnswerKeyStatus, ImportBatchStatus, QuestionStatus, QuestionType } from '../../generated/prisma/enums.js';
 import { KeycloakRole } from '../auth/roles.constants.js';
 import { questionFingerprint } from '../questions/question-fingerprint.js';
-import { ImportsService } from './imports.service.js';
+import { findVariantConflicts, ImportsService } from './imports.service.js';
 import type { ImportPayloadV1 } from './imports.types.js';
 
 const ADMIN = { sub: 'admin-1', roles: [KeycloakRole.QUIZ_ADMIN] };
@@ -84,7 +84,7 @@ describe('ImportsService', () => {
       },
       examQuestion: {
         findMany: vi.fn().mockResolvedValue([
-          { number: 1, question: { id: 'q-existing', answer: 'A', annulled: false } },
+          { number: 1, variant: '', question: { id: 'q-existing', answer: 'A', annulled: false } },
         ]),
       },
       question: {
@@ -111,6 +111,7 @@ describe('ImportsService', () => {
       {
         questionId: 'q-existing',
         number: 1,
+        variant: null,
         previousAnswer: 'A',
         newAnswer: 'B',
         previousAnnulled: false,
@@ -169,7 +170,7 @@ describe('ImportsService', () => {
         update: updateBatch,
       },
       question: { updateMany },
-      examQuestion: { findMany: vi.fn().mockResolvedValue([{ questionId: 'q1', number: 1, section: null }]) },
+      examQuestion: { findMany: vi.fn().mockResolvedValue([{ questionId: 'q1', number: 1, variant: '', section: null }]) },
       topic: { findMany: vi.fn().mockResolvedValue([]) },
       $transaction: vi.fn().mockImplementation((ops: Promise<unknown>[]) => Promise.all(ops)),
     } as unknown as PrismaService;
@@ -181,5 +182,39 @@ describe('ImportsService', () => {
       data: { status: QuestionStatus.APPROVED },
     });
     expect(detail.questions).toHaveLength(1);
+  });
+
+  describe('versões da prova contra o que já está no banco', () => {
+    const q = (numero: number, versao?: string) => ({ ...samplePayload().questoes[0], numero, ...(versao ? { versao } : {}) });
+    const prova = { ...samplePayload().prova, versoes: ['Inglês', 'Espanhol'] };
+
+    it('aceita reenvio com as mesmas versões e prova sem nada no banco', () => {
+      const payload = samplePayload({ prova, questoes: [q(1), q(2, 'Inglês'), q(2, 'Espanhol')] });
+      expect(findVariantConflicts([], payload)).toEqual([]);
+      expect(
+        findVariantConflicts(
+          [
+            { number: 1, variant: '' },
+            { number: 2, variant: 'Inglês' },
+            { number: 2, variant: 'Espanhol' },
+          ],
+          payload,
+        ),
+      ).toEqual([]);
+    });
+
+    it('recusa versão em número que já é comum e lista de versões diferente', () => {
+      const payload = samplePayload({ prova, questoes: [q(1, 'Inglês'), q(1, 'Espanhol')] });
+      const errors = findVariantConflicts(
+        [
+          { number: 1, variant: '' },
+          { number: 2, variant: 'Inglês' },
+          { number: 2, variant: 'Francês' },
+        ],
+        payload,
+      );
+      expect(errors.some((e) => e.includes('já tem as versões'))).toBe(true);
+      expect(errors.some((e) => e.includes('Questão 1 (Inglês): na prova ela é comum'))).toBe(true);
+    });
   });
 });

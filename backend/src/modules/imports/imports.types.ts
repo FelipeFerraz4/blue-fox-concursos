@@ -14,6 +14,8 @@ export interface ImportExamV1 {
   tipo: ImportExamType;
   duracaoMin?: number | null;
   gabaritoTipo: ImportAnswerKeyType;
+  /** Versões da prova quando parte dela muda conforme a escolha do candidato (ex.: ["Inglês", "Espanhol"]) */
+  versoes?: string[] | null;
 }
 
 export interface ImportBaseTextV1 {
@@ -31,6 +33,8 @@ export interface ImportTopicRefV1 {
 
 export interface ImportQuestionV1 {
   numero: number;
+  /** Versão a que a questão pertence (uma das `prova.versoes`); ausente = comum a todas */
+  versao?: string | null;
   secao?: string | null;
   textoBase?: string | null;
   enunciado: string;
@@ -49,4 +53,21 @@ export interface ImportPayloadV1 {
   prova: ImportExamV1;
   textosBase?: ImportBaseTextV1[];
   questoes: ImportQuestionV1[];
+}
+
+/** Versão normalizada da questão ('' = comum a todas as versões) */
+export function questionVariant(q: Partial<Pick<ImportQuestionV1, 'versao'>>): string {
+  return typeof q.versao === 'string' ? q.versao.trim() : '';
+}
+
+/** "6" ou "6 (Espanhol)", para mensagens */
+export function questionLabel(q: Partial<Pick<ImportQuestionV1, 'numero' | 'versao'>>): string {
+  const number = typeof q.numero === 'number' ? String(q.numero) : '?';
+  const variant = questionVariant(q);
+  return variant ? `${number} (${variant})` : number;
+}
+
+/** Chave única da questão dentro da prova: número + versão */
+export function questionKey(number: number, variant: string): string {
+  return `${number}|${variant}`;
 }
