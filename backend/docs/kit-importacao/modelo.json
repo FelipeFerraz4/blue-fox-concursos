@@ -1,0 +1,43 @@
+{
+  "formato": "blue-fox-concursos/v1",
+  "prova": {
+    "banca": "",
+    "orgao": "",
+    "concurso": "",
+    "ano": 0,
+    "data": "AAAA-MM-DD",
+    "numeroProva": "",
+    "cargo": "",
+    "enfase": null,
+    "tipo": "MULTIPLA_ESCOLHA",
+    "duracaoMin": null,
+    "gabaritoTipo": "PRELIMINAR"
+  },
+  "textosBase": [
+    {
+      "ref": "T1",
+      "titulo": null,
+      "conteudo": "[1] ...\n\n[2] ...",
+      "temImagem": false,
+      "paginaPdf": null
+    }
+  ],
+  "questoes": [
+    {
+      "numero": 1,
+      "secao": null,
+      "textoBase": null,
+      "enunciado": "",
+      "alternativas": { "A": "", "B": "", "C": "", "D": "", "E": "" },
+      "gabarito": "A",
+      "anulada": false,
+      "temImagem": false,
+      "paginaPdf": null,
+      "temas": [
+        { "caminho": "Disciplina > Assunto > Subassunto", "principal": true }
+      ],
+      "confianca": "alta",
+      "observacoes": null
+    }
+  ]
+}

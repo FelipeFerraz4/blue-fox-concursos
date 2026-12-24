@@ -1,0 +1,39 @@
+<div class="picker">
+  <input
+    class="input"
+    type="search"
+    role="combobox"
+    autocomplete="off"
+    aria-autocomplete="list"
+    [id]="inputId()"
+    [placeholder]="placeholder()"
+    [disabled]="disabled()"
+    [value]="query()"
+    [attr.aria-expanded]="open() && !!query()"
+    [attr.aria-controls]="listId()"
+    [attr.aria-activedescendant]="open() && results().length ? optionId(active()) : null"
+    (input)="onInput($event)"
+    (keydown)="onKeydown($event)"
+    (focus)="open.set(true)"
+    (blur)="open.set(false)"
+  />
+  @if (open() && query()) {
+    <ul class="results" role="listbox" [id]="listId()" aria-label="Temas encontrados">
+      @for (r of results(); track r.topic.id; let i = $index) {
+        <li
+          role="option"
+          [id]="optionId(i)"
+          [class.active]="i === active()"
+          [attr.aria-selected]="i === active()"
+          (mousedown)="$event.preventDefault(); pick(r.topic)"
+          (mouseenter)="active.set(i)"
+        >
+          @if (r.parents) { <span class="parents">{{ r.parents }} ›</span> }
+          <span class="name">{{ r.topic.name }}</span>
+        </li>
+      } @empty {
+        <li class="none" role="option" aria-disabled="true" aria-selected="false">Nenhum tema encontrado.</li>
+      }
+    </ul>
+  }
+</div>

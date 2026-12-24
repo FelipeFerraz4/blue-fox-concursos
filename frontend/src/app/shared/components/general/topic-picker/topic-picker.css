@@ -1,0 +1,27 @@
+:host { display: block; }
+.picker { position: relative; }
+.results {
+  list-style: none;
+  margin-top: 0.25rem;
+  max-height: 18rem;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+}
+.results li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.375rem;
+  align-items: baseline;
+  min-height: var(--touch);
+  padding: 0.5rem 0.875rem;
+  cursor: pointer;
+  color: var(--text);
+}
+.results li + li { border-top: 1px solid var(--border); }
+.results li.active { background: var(--surface-brand); }
+.results li.none { cursor: default; color: var(--text-muted); }
+.parents { color: var(--text-muted); font-size: 0.8125rem; overflow-wrap: anywhere; }
+.name { color: var(--text-strong); font-weight: 600; overflow-wrap: anywhere; }

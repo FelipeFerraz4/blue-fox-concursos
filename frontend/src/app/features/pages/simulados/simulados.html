@@ -1,0 +1,185 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h1>Simulados</h1>
+      <p class="lead">Refaça uma prova na ordem original ou monte um simulado personalizado por tema e banca.</p>
+    </div>
+  </header>
+
+  @if (error()) {
+    <div class="alert alert-danger" role="alert">{{ error() }}</div>
+  }
+
+  <section class="card form-stack">
+    <div class="mode-tabs" role="tablist" aria-label="Modo do simulado">
+      <button type="button" class="btn" [class.btn-primary]="mode() === 'EXAM'" [class.btn-ghost]="mode() !== 'EXAM'" (click)="mode.set('EXAM')">
+        Prova original
+      </button>
+      <button type="button" class="btn" [class.btn-primary]="mode() === 'CUSTOM'" [class.btn-ghost]="mode() !== 'CUSTOM'" (click)="mode.set('CUSTOM'); refreshCount()">
+        Personalizado
+      </button>
+    </div>
+
+    @if (mode() === 'EXAM') {
+      <div class="field">
+        <label for="exam-select">Prova</label>
+        @if (options().exams.length === 0) {
+          <p class="muted">Nenhuma prova com questões liberadas ainda.</p>
+        } @else {
+          <select id="exam-select" class="input" [ngModel]="selectedExamId()" (ngModelChange)="onSelectExam($event)">
+            @for (ex of options().exams; track ex.id) {
+              <option [value]="ex.id">{{ ex.label }} ({{ ex.questionCount }} questões)</option>
+            }
+          </select>
+        }
+      </div>
+
+      @if (selectedExam(); as ex) {
+        <div class="badge-row">
+          <span class="badge badge-brand">{{ ex.questionType === 'TRUE_FALSE' ? 'Certo/Errado' : 'Múltipla escolha' }}</span>
+          <span class="badge" [class.badge-warning]="ex.answerKeyStatus === 'PRELIMINARY'" [class.badge-success]="ex.answerKeyStatus === 'FINAL'">
+            Gabarito {{ ex.answerKeyStatus === 'FINAL' ? 'definitivo' : 'preliminar' }}
+          </span>
+          @if (ex.durationMin) {
+            <span class="badge badge-brand">Duração: {{ ex.durationMin }} min</span>
+          }
+        </div>
+        @if (ex.durationMin) {
+          <label class="check-row">
+            <input type="checkbox" [ngModel]="useExamDuration()" (ngModelChange)="useExamDuration.set($event)" />
+            <span>Usar cronômetro da prova ({{ ex.durationMin }} min)</span>
+          </label>
+        }
+      }
+    } @else {
+      <div class="field">
+        <span class="field-label">Temas (opcional — inclui subtemas)</span>
+        <app-topic-picker placeholder="Adicionar tema ao filtro..." (picked)="addTopic($event.id)" />
+        @if (selectedTopicIds().length > 0) {
+          <div class="chip-row">
+            @for (tid of selectedTopicIds(); track tid) {
+              <span class="badge badge-brand">
+                {{ topicLabel(tid) }}
+                <button type="button" class="chip-x" (click)="removeTopic(tid)" aria-label="Remover tema">×</button>
+              </span>
+            }
+          </div>
+        }
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="f-board">Banca</label>
+          <select id="f-board" class="input" [ngModel]="selectedBoardId()" (ngModelChange)="selectedBoardId.set($event); refreshCount()">
+            <option value="">Todas</option>
+            @for (b of options().boards; track b.id) {
+              <option [value]="b.id">{{ b.acronym }}</option>
+            }
+          </select>
+        </div>
+        <div class="field">
+          <label for="f-agency">Órgão</label>
+          <select id="f-agency" class="input" [ngModel]="selectedAgencyId()" (ngModelChange)="selectedAgencyId.set($event); refreshCount()">
+            <option value="">Todos</option>
+            @for (a of options().agencies; track a.id) {
+              <option [value]="a.id">{{ a.acronym || a.name }}</option>
+            }
+          </select>
+        </div>
+        <div class="field">
+          <label for="f-year">Ano</label>
+          <select id="f-year" class="input" [ngModel]="selectedYear()" (ngModelChange)="selectedYear.set($event); refreshCount()">
+            <option value="">Todos</option>
+            @for (y of options().years; track y) {
+              <option [value]="y">{{ y }}</option>
+            }
+          </select>
+        </div>
+        <div class="field">
+          <label for="f-type">Tipo</label>
+          <select id="f-type" class="input" [ngModel]="selectedType()" (ngModelChange)="selectedType.set($event); refreshCount()">
+            <option value="">Todos</option>
+            <option value="MULTIPLE_CHOICE">Múltipla escolha</option>
+            <option value="TRUE_FALSE">Certo/Errado</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="f-sit">Situação</label>
+          <select id="f-sit" class="input" [ngModel]="situation()" (ngModelChange)="situation.set($event); refreshCount()">
+            <option value="ALL">Todas</option>
+            <option value="UNSEEN">Só inéditas</option>
+            <option value="WRONG">Só as que errei</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="f-limit">Quantidade de questões</label>
+          <input id="f-limit" class="input" type="number" min="1" max="200" [ngModel]="questionLimit()" (ngModelChange)="questionLimit.set($event)" />
+        </div>
+      </div>
+
+      @if (matchingCount() !== null) {
+        <p class="muted small"><strong>{{ matchingCount() }}</strong> questão(ões) disponível(is) para esses filtros.</p>
+      }
+    }
+
+    <div class="grid-2">
+      <div class="field">
+        <label for="corr-mode">Correção</label>
+        <select id="corr-mode" class="input" [ngModel]="correctionMode()" (ngModelChange)="correctionMode.set($event)">
+          <option value="END">Só no fim (simulado real)</option>
+          <option value="IMMEDIATE">Imediata (mostra o gabarito ao responder)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label class="check-row">
+          <input type="checkbox" [ngModel]="trueFalsePenalty()" (ngModelChange)="trueFalsePenalty.set($event)" />
+          <span>Penalidade: 1 erro anula 1 acerto</span>
+        </label>
+      </div>
+    </div>
+
+    <div>
+      <button
+        type="button"
+        class="btn btn-primary"
+        [disabled]="starting() || (mode() === 'EXAM' && !selectedExamId()) || (mode() === 'CUSTOM' && matchingCount() === 0)"
+        (click)="start()"
+      >
+        {{ starting() ? 'Criando...' : 'Iniciar simulado' }}
+      </button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Meus simulados</h2>
+    @if (loading()) {
+      <p class="muted">Carregando histórico...</p>
+    } @else if (history().length === 0) {
+      <p class="muted">Você ainda não iniciou nenhum simulado.</p>
+    } @else {
+      <ul class="history-list">
+        @for (h of history(); track h.id) {
+          <li>
+            <div>
+              <strong>{{ h.examLabel ?? 'Simulado personalizado' }}</strong>
+              <div class="muted small">
+                {{ h.answeredCount }}/{{ h.totalQuestions }} respondidas
+                @if (h.status === 'FINISHED') {
+                  · Nota: <strong>{{ h.score }}</strong> ({{ h.correctCount }} acertos, {{ h.wrongCount }} erros)
+                }
+              </div>
+            </div>
+            <div class="badge-row">
+              <span class="badge" [class.badge-success]="h.status === 'FINISHED'" [class.badge-warning]="h.status === 'IN_PROGRESS'">
+                {{ h.status === 'FINISHED' ? 'Finalizado' : 'Em andamento' }}
+              </span>
+              <a class="btn btn-ghost btn-sm" [routerLink]="['/simulados', h.id]">
+                {{ h.status === 'FINISHED' ? 'Ver resultado' : 'Continuar' }}
+              </a>
+            </div>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+</div>

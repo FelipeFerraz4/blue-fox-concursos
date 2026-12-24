@@ -1,0 +1,26 @@
+// Árvore de temas com profundidade livre (fase 3). Cada tema aponta para o pai e guarda o caminho
+// materializado dos slugs ("ti/banco-de-dados/sql"): um ramo inteiro = path igual ou começando com "<path>/".
+// Renomear ou mover recalcula o path de todos os descendentes numa transação (TopicsService).
+model Topic {
+  id         String    @id @default(uuid())
+  name       String
+  // Só [a-z0-9-]: o path não pode ter "/", "%" ou "_" dentro de um slug (busca do ramo por LIKE)
+  slug       String
+  parentId   String?
+  parent     Topic?    @relation("TopicTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children   Topic[]   @relation("TopicTree")
+  path       String    @unique
+  depth      Int // 0 = raiz
+  // Ordem entre irmãos (a do edital: ordem de criação)
+  order      Int       @default(0)
+  archivedAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  questions                    QuestionTopic[]
+  suggestions                  TopicSuggestion[] @relation("SuggestionTargetTopic")
+  newTopicChildrenSuggestions  TopicSuggestion[] @relation("SuggestionNewTopicParent")
+
+  @@index([parentId])
+  @@map("topics")
+}

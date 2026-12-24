@@ -1,0 +1,81 @@
+// Colaboração (fase 6): sugestões de tema, relatos de problema e configurações da moderação.
+
+enum SuggestionAction {
+  ADD
+  REMOVE
+  NEW_TOPIC
+}
+
+enum SuggestionStatus {
+  PENDING
+  APPROVED
+  AUTO_APPROVED
+  REJECTED
+  UNDONE
+}
+
+enum ReportCategory {
+  WRONG_ANSWER
+  TEXT_ERROR
+  MISSING_IMAGE
+  ANNULLED_OR_OUTDATED
+  WRONG_TOPIC
+  OTHER
+}
+
+enum ReportStatus {
+  NEW
+  IN_REVIEW
+  FIXED
+  DISMISSED
+}
+
+model TopicSuggestion {
+  id               String           @id @default(uuid())
+  questionId       String
+  question         Question         @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  userId           String
+  action           SuggestionAction
+  topicId          String?
+  topic            Topic?           @relation("SuggestionTargetTopic", fields: [topicId], references: [id], onDelete: Cascade)
+  newTopicName     String?
+  newTopicParentId String?
+  newTopicParent   Topic?           @relation("SuggestionNewTopicParent", fields: [newTopicParentId], references: [id], onDelete: SetNull)
+  status           SuggestionStatus @default(PENDING)
+  decidedById      String?
+  decidedAt        DateTime?
+  createdAt        DateTime         @default(now())
+
+  @@index([questionId, action, topicId, status])
+  @@index([status])
+  @@index([userId])
+  @@map("topic_suggestions")
+}
+
+model QuestionReport {
+  id           String         @id @default(uuid())
+  questionId   String
+  question     Question       @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  userId       String
+  category     ReportCategory
+  message      String
+  status       ReportStatus   @default(NEW)
+  internalNote String?
+  resolvedById String?
+  resolvedAt   DateTime?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  @@index([questionId, status])
+  @@index([userId])
+  @@index([status])
+  @@map("question_reports")
+}
+
+model AppSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+
+  @@map("app_settings")
+}

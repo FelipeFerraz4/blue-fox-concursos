@@ -1,0 +1,84 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h1>Meus lotes</h1>
+      <p class="lead">Acompanhe o status das provas enviadas e anexe imagens pendentes.</p>
+    </div>
+    <a class="btn btn-primary" routerLink="/importar">Nova importação</a>
+  </header>
+
+  @if (feedback()) {
+    <div class="alert alert-success" role="status">{{ feedback() }}</div>
+  }
+  @if (error()) {
+    <div class="alert alert-danger" role="alert">{{ error() }}</div>
+  }
+
+  @if (loading()) {
+    <p class="muted">Carregando lotes...</p>
+  } @else if (batches().length === 0) {
+    <div class="card">
+      <p class="muted">Você ainda não enviou nenhum lote.</p>
+    </div>
+  } @else {
+    <div class="batch-list">
+      @for (b of batches(); track b.id) {
+        <article class="card batch-card" [class.active]="selected()?.id === b.id">
+          <div class="batch-head">
+            <div>
+              <strong>{{ b.exam.label }}</strong>
+              <div class="muted small">
+                {{ b.totalQuestions }} questões ({{ b.createdCount }} novas, {{ b.linkedCount }} vinculadas, {{ b.updatedCount }} atualizadas)
+              </div>
+            </div>
+            <div class="badge-row">
+              <span class="badge" [class.badge-success]="b.status === 'APPROVED'" [class.badge-warning]="b.status === 'PENDING' || b.status === 'PARTIAL'" [class.badge-danger]="b.status === 'REJECTED'">
+                {{ statusLabel(b.status) }}
+              </span>
+              @if (b.pendingImagesCount > 0) {
+                <span class="badge badge-warning">{{ b.pendingImagesCount }} imagem(ns) pendente(s)</span>
+              }
+              <button type="button" class="btn btn-ghost btn-sm" (click)="openBatch(b.id)">Ver questões</button>
+            </div>
+          </div>
+        </article>
+      }
+    </div>
+  }
+
+  @if (selected(); as detail) {
+    <section class="card detail-panel">
+      <h2>{{ detail.exam.label }}</h2>
+      <div class="questions-stack">
+        @for (q of detail.questions; track q.id) {
+          <article class="q-card">
+            <div class="q-head">
+              <strong>Questão {{ q.number ?? '—' }}</strong>
+              @if (q.section) {
+                <span class="muted small">{{ q.section }}</span>
+              }
+              <span class="badge badge-brand">Gab: {{ q.annulled ? 'Anulada' : (q.answer ?? '—') }}</span>
+              @if (q.needsImage) {
+                <span class="badge badge-warning">Falta imagem (pág. {{ q.pdfPage ?? '?' }})</span>
+              }
+              @if (q.importConfidence === 'baixa') {
+                <span class="badge badge-danger">Confiança baixa</span>
+              }
+            </div>
+
+            <app-markdown [text]="q.statement" />
+
+            @if (q.needsImage) {
+              <div class="upload-row">
+                <label class="btn btn-ghost btn-sm">
+                  {{ uploadingId() === q.id ? 'Enviando...' : 'Anexar imagem' }}
+                  <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden [disabled]="uploadingId() === q.id" (change)="onUploadImage(q.id, 'statement', $event)" />
+                </label>
+              </div>
+            }
+          </article>
+        }
+      </div>
+    </section>
+  }
+</div>

@@ -1,0 +1,165 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h1>Desempenho</h1>
+      <p class="lead">Acompanhe sua evolução por tema, banca, tipo de questão e semanas.</p>
+    </div>
+    @if (data()?.summary.dueReviewsCount) {
+      <button type="button" class="btn btn-primary" [disabled]="startingReview()" (click)="startReview()">
+        {{ startingReview() ? 'Abrindo...' : 'Revisar hoje (' + data()?.summary?.dueReviewsCount + ')' }}
+      </button>
+    }
+  </header>
+
+  @if (error()) {
+    <div class="alert alert-danger" role="alert">{{ error() }}</div>
+  }
+
+  @if (loading()) {
+    <p class="muted">Carregando estatísticas...</p>
+  } @else if (data(); as d) {
+    <section class="card summary-grid">
+      <div><strong>{{ d.summary.finishedExams }}</strong><span>Simulados</span></div>
+      <div><strong>{{ d.summary.totalAnswered }}</strong><span>Questões respondidas</span></div>
+      <div><strong>{{ d.summary.totalCorrect }}</strong><span>Acertos</span></div>
+      <div><strong>{{ d.summary.accuracyPct }}%</strong><span>Aproveitamento</span></div>
+      <div><strong>{{ d.summary.dueReviewsCount }}</strong><span>Para revisar hoje</span></div>
+    </section>
+
+    <section class="card">
+      <h2>Desempenho por tema</h2>
+      @if (visibleTopicRows().length === 0) {
+        <p class="muted">Nenhum tema cadastrado.</p>
+      } @else {
+        <table class="stat-table">
+          <thead>
+            <tr>
+              <th>Tema</th>
+              <th>Respondidas</th>
+              <th>Acertos</th>
+              <th>Aproveitamento</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of visibleTopicRows(); track row.id) {
+              <tr>
+                <td>
+                  <div class="topic-cell" [style.padding-left.rem]="row.depth * 1.1">
+                    @if (row.hasChildren) {
+                      <button type="button" class="expand-btn" (click)="toggleExpand(row.id)" [attr.aria-expanded]="expandedIds().has(row.id)">
+                        {{ expandedIds().has(row.id) ? '▾' : '▸' }}
+                      </button>
+                    } @else {
+                      <span class="leaf-dot" aria-hidden="true">•</span>
+                    }
+                    <span>{{ row.name }}</span>
+                  </div>
+                </td>
+                <td>{{ row.answered }}</td>
+                <td>{{ row.correct }}</td>
+                <td>
+                  <div class="bar-cell">
+                    <div class="bar-track" aria-hidden="true">
+                      <div class="bar-fill" [style.width.%]="row.accuracyPct"></div>
+                    </div>
+                    <span>{{ row.answered > 0 ? row.accuracyPct + '%' : '—' }}</span>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </section>
+
+    <div class="grid-2">
+      <section class="card">
+        <h2>Por banca</h2>
+        @if (d.byBoard.length === 0) {
+          <p class="muted">Sem dados ainda.</p>
+        } @else {
+          <table class="stat-table">
+            <thead>
+              <tr><th>Banca</th><th>Questões</th><th>Acerto</th></tr>
+            </thead>
+            <tbody>
+              @for (b of d.byBoard; track b.label) {
+                <tr><td>{{ b.label }}</td><td>{{ b.answered }}</td><td>{{ b.accuracyPct }}%</td></tr>
+              }
+            </tbody>
+          </table>
+        }
+      </section>
+
+      <section class="card">
+        <h2>Por tipo de questão</h2>
+        <table class="stat-table">
+          <thead>
+            <tr><th>Tipo</th><th>Questões</th><th>Acerto</th></tr>
+          </thead>
+          <tbody>
+            @for (t of d.byType; track t.type) {
+              <tr><td>{{ t.label }}</td><td>{{ t.answered }}</td><td>{{ t.answered > 0 ? t.accuracyPct + '%' : '—' }}</td></tr>
+            }
+          </tbody>
+        </table>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>Evolução por semana</h2>
+      @if (d.weeklyEvolution.length === 0) {
+        <p class="muted">Conclua simulados para ver a evolução semanal.</p>
+      } @else {
+        <table class="stat-table">
+          <thead>
+            <tr><th>Semana</th><th>Questões</th><th>Acertos</th><th>Aproveitamento</th></tr>
+          </thead>
+          <tbody>
+            @for (w of d.weeklyEvolution; track w.week) {
+              <tr>
+                <td>{{ w.week }}</td>
+                <td>{{ w.answered }}</td>
+                <td>{{ w.correct }}</td>
+                <td>
+                  <div class="bar-cell">
+                    <div class="bar-track" aria-hidden="true"><div class="bar-fill" [style.width.%]="w.accuracyPct"></div></div>
+                    <span>{{ w.accuracyPct }}%</span>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </section>
+
+    <div class="grid-2">
+      <section class="card">
+        <h2>Temas com mais erros</h2>
+        @if (d.weakestTopics.length === 0) {
+          <p class="muted">Sem dados ainda.</p>
+        } @else {
+          <ul class="simple-list">
+            @for (t of d.weakestTopics; track t.id) {
+              <li><span>{{ t.name }}</span><span class="badge badge-danger">{{ t.accuracyPct }}% ({{ t.wrong }} erros)</span></li>
+            }
+          </ul>
+        }
+      </section>
+
+      <section class="card">
+        <h2>Temas ainda não estudados</h2>
+        @if (d.unstudiedTopics.length === 0) {
+          <p class="muted">Todos os temas finais já têm questões respondidas.</p>
+        } @else {
+          <ul class="simple-list">
+            @for (t of d.unstudiedTopics; track t.id) {
+              <li><span>{{ t.name }}</span><span class="muted small">0 respondidas</span></li>
+            }
+          </ul>
+        }
+      </section>
+    </div>
+  }
+</div>

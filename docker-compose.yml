@@ -33,6 +33,9 @@ services:
       # Gestão de usuários (fase 1): service account com manage-users/view-users
       KEYCLOAK_ADMIN_CLIENT_ID: ${KEYCLOAK_ADMIN_CLIENT_ID:-}
       KEYCLOAK_ADMIN_CLIENT_SECRET: ${KEYCLOAK_ADMIN_CLIENT_SECRET:-}
+      MEDIA_DIR: ${MEDIA_DIR:-/app/data/media}
+    volumes:
+      - ./data/media:/app/data/media
     depends_on:
       postgres:
         condition: service_healthy

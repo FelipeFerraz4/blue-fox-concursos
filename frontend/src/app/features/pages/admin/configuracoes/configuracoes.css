@@ -1,0 +1,26 @@
+.page {
+  display: grid;
+  gap: 1rem;
+}
+
+.lead {
+  margin: 0.25rem 0 0;
+  color: var(--text-muted);
+}
+
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--touch, 44px);
+  cursor: pointer;
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
+.small {
+  font-size: 0.85rem;
+  margin: 0.25rem 0 0;
+}

@@ -1,0 +1,34 @@
+// Lotes de importação de provas (fase 4).
+
+enum ImportBatchStatus {
+  PENDING
+  APPROVED
+  PARTIAL
+  REJECTED
+}
+
+model ImportBatch {
+  id              String            @id @default(uuid())
+  examId          String
+  exam            Exam              @relation(fields: [examId], references: [id], onDelete: Restrict)
+  submittedById   String
+  status          ImportBatchStatus @default(PENDING)
+  answerKeyStatus AnswerKeyStatus
+  totalQuestions  Int
+  createdCount    Int
+  linkedCount     Int
+  updatedCount    Int               @default(0)
+  approvedById    String?
+  approvedAt      DateTime?
+  rawPayload      Json
+  notes           String?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  questions Question[]
+
+  @@index([examId])
+  @@index([submittedById])
+  @@index([status])
+  @@map("import_batches")
+}

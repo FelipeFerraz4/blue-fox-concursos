@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
-import { QUIZ_ACCESS_ROLES } from './core/services/auth/roles.constants';
+import { CATALOG_EDIT_ROLES, KeycloakRole, QUIZ_ACCESS_ROLES, QUIZ_IMPORT_ROLES } from './core/services/auth/roles.constants';
 import { HomePage } from './features/pages/home/home';
 
 export const routes: Routes = [
@@ -18,6 +18,126 @@ export const routes: Routes = [
         path: 'inicio',
         title: 'Início · Blue Fox Concursos',
         loadComponent: () => import('./features/pages/inicio/inicio').then((m) => m.InicioPage),
+      },
+      {
+        path: 'simulados',
+        title: 'Simulados · Blue Fox Concursos',
+        loadComponent: () => import('./features/pages/simulados/simulados').then((m) => m.SimuladosPage),
+      },
+      {
+        path: 'simulados/:id',
+        title: 'Simulado · Blue Fox Concursos',
+        loadComponent: () => import('./features/pages/simulados/play/simulado-play').then((m) => m.SimuladoPlayPage),
+      },
+      {
+        path: 'desempenho',
+        title: 'Desempenho · Blue Fox Concursos',
+        loadComponent: () => import('./features/pages/desempenho/desempenho').then((m) => m.DesempenhoPage),
+      },
+      {
+        path: 'admin/painel',
+        title: 'Painel · Blue Fox Concursos',
+        canActivate: [authGuard],
+        data: { roles: [KeycloakRole.QUIZ_ADMIN] },
+        loadComponent: () => import('./features/pages/admin/painel/painel').then((m) => m.AdminPainelPage),
+      },
+      {
+        // Editor e admin (arquivar/excluir só o admin, controlado na tela e no backend)
+        path: 'admin/cadastros',
+        title: 'Cadastros · Blue Fox Concursos',
+        canActivate: [authGuard],
+        data: { roles: CATALOG_EDIT_ROLES },
+        loadComponent: () => import('./features/pages/admin/cadastros/cadastros').then((m) => m.AdminCadastrosPage),
+      },
+      {
+        path: 'admin/temas',
+        title: 'Temas · Blue Fox Concursos',
+        canActivate: [authGuard],
+        data: { roles: CATALOG_EDIT_ROLES },
+        loadComponent: () => import('./features/pages/admin/temas/temas').then((m) => m.AdminTemasPage),
+      },
+      {
+        path: 'admin/questoes',
+        title: 'Questões · Blue Fox Concursos',
+        canActivate: [authGuard],
+        data: { roles: CATALOG_EDIT_ROLES },
+        loadComponent: () => import('./features/pages/admin/questoes/questoes').then((m) => m.AdminQuestoesPage),
+      },
+      {
+        path: 'admin/questoes/nova',
+        title: 'Nova questão · Blue Fox Concursos',
+        canActivate: [authGuard],
+        data: { roles: CATALOG_EDIT_ROLES },
+        loadComponent: () => import('./features/pages/admin/questoes/editor/questao-editor').then((m) => m.QuestaoEditorPage),
+      },
+      {
+        path: 'admin/questoes/:id',
+        title: 'Questão · Blue Fox Concursos',
+        canActivate: [authGuard],
+        data: { roles: CATALOG_EDIT_ROLES },
+        loadComponent: () => import('./features/pages/admin/questoes/editor/questao-editor').then((m) => m.QuestaoEditorPage),
+      },
+      {
+        path: 'importar',
+        title: 'Importar prova · Blue Fox Concursos',
+        canActivate: [authGuard],
+        data: { roles: QUIZ_IMPORT_ROLES },
+        loadComponent: () => import('./features/pages/importar/importar').then((m) => m.ImportarPage),
+      },
+      {
+        path: 'importar/como-funciona',
+        title: 'Como importar · Blue Fox Concursos',
+        canActivate: [authGuard],
+        data: { roles: QUIZ_IMPORT_ROLES },
+        loadComponent: () => import('./features/pages/importar/como-funciona/como-funciona').then((m) => m.ComoImportarPage),
+      },
+      {
+        path: 'importacoes',
+        title: 'Meus lotes · Blue Fox Concursos',
+        canActivate: [authGuard],
+        data: { roles: QUIZ_IMPORT_ROLES },
+        loadComponent: () => import('./features/pages/importacoes/importacoes').then((m) => m.ImportacoesPage),
+      },
+      {
+        path: 'admin/lotes',
+        title: 'Lotes · Blue Fox Concursos',
+        canActivate: [authGuard],
+        data: { roles: [KeycloakRole.QUIZ_ADMIN] },
+        loadComponent: () => import('./features/pages/admin/lotes/lotes').then((m) => m.AdminLotesPage),
+      },
+      {
+        path: 'meus-relatos',
+        title: 'Meus relatos · Blue Fox Concursos',
+        loadComponent: () => import('./features/pages/meus-relatos/meus-relatos').then((m) => m.MeusRelatosPage),
+      },
+      {
+        path: 'admin/sugestoes',
+        title: 'Sugestões · Blue Fox Concursos',
+        canActivate: [authGuard],
+        data: { roles: [KeycloakRole.QUIZ_ADMIN] },
+        loadComponent: () => import('./features/pages/admin/sugestoes/sugestoes').then((m) => m.AdminSugestoesPage),
+      },
+      {
+        path: 'admin/relatos',
+        title: 'Relatos · Blue Fox Concursos',
+        canActivate: [authGuard],
+        data: { roles: [KeycloakRole.QUIZ_ADMIN] },
+        loadComponent: () => import('./features/pages/admin/relatos/relatos').then((m) => m.AdminRelatosPage),
+      },
+      {
+        path: 'admin/configuracoes',
+        title: 'Configurações · Blue Fox Concursos',
+        canActivate: [authGuard],
+        data: { roles: [KeycloakRole.QUIZ_ADMIN] },
+        loadComponent: () => import('./features/pages/admin/configuracoes/configuracoes').then((m) => m.AdminConfiguracoesPage),
+      },
+      {
+        // Só o admin do app (a rota repete o guard com o papel próprio; o backend também recusa)
+        path: 'admin/usuarios',
+        title: 'Usuários · Blue Fox Concursos',
+        canActivate: [authGuard],
+        data: { roles: [KeycloakRole.QUIZ_ADMIN] },
+        loadComponent: () => import('./features/pages/admin/usuarios/usuarios').then((m) => m.AdminUsuariosPage),
       },
     ],
   },

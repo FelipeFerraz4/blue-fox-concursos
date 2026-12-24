@@ -26,6 +26,7 @@ RUN npm ci --omit=dev && npm cache clean --force
 
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/prisma ./prisma
+COPY docs ./docs
 COPY docker-entrypoint.sh ./docker-entrypoint.sh
 
 EXPOSE 3002

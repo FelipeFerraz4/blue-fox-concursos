@@ -1,0 +1,51 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h1>Configurações de moderação</h1>
+      <p class="lead">Defina como sugestões de tema e relatos de problema são tratados automaticamente.</p>
+    </div>
+  </header>
+
+  @if (feedback()) {
+    <div class="alert alert-success" role="status">{{ feedback() }}</div>
+  }
+  @if (error()) {
+    <div class="alert alert-danger" role="alert">{{ error() }}</div>
+  }
+
+  @if (loading()) {
+    <p class="muted">Carregando...</p>
+  } @else {
+    <form class="card form-stack" (ngSubmit)="save()">
+      <h2>Sugestões de tema</h2>
+      <div class="field">
+        <label for="sug-mode">Política de aprovação</label>
+        <select id="sug-mode" class="input" [ngModel]="settings().suggestionMode" (ngModelChange)="patch({ suggestionMode: $event })" name="suggestionMode">
+          <option value="MANUAL">Manual (só o admin aprova)</option>
+          <option value="AUTOMATIC">Automático após N votos distintos</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="sug-thresh">Limite N de usuários diferentes (para temas existentes)</label>
+        <input id="sug-thresh" class="input" type="number" min="1" [ngModel]="settings().suggestionThreshold" (ngModelChange)="patch({ suggestionThreshold: +$event })" name="suggestionThreshold" />
+        <p class="muted small">Sugestões de tema novo nunca são automáticas e sempre passam pelo admin.</p>
+      </div>
+
+      <h2>Relatos de problema</h2>
+      <label class="check-row">
+        <input type="checkbox" [ngModel]="settings().reportAutoHide" (ngModelChange)="patch({ reportAutoHide: $event })" name="reportAutoHide" />
+        <span>Ocultar questão automaticamente após N relatos distintos</span>
+      </label>
+      <div class="field">
+        <label for="rep-thresh">Limite N de relatos de usuários diferentes</label>
+        <input id="rep-thresh" class="input" type="number" min="1" [ngModel]="settings().reportAutoHideThreshold" (ngModelChange)="patch({ reportAutoHideThreshold: +$event })" name="reportAutoHideThreshold" />
+      </div>
+
+      <div>
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">
+          {{ saving() ? 'Salvando...' : 'Salvar configurações' }}
+        </button>
+      </div>
+    </form>
+  }
+</div>

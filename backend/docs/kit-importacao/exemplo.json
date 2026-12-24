@@ -1,0 +1,156 @@
+{
+  "formato": "blue-fox-concursos/v1",
+  "prova": {
+    "banca": "Cesgranrio",
+    "orgao": "Transpetro",
+    "concurso": "Processo Seletivo Público Transpetro PSP Terra Nível Superior 2026.4",
+    "ano": 2026,
+    "data": "2026-08-11",
+    "numeroProva": "32",
+    "cargo": "Profissional Transpetro de Nível Superior - Júnior",
+    "enfase": "Ênfase 4: Análise de Sistemas - Infraestrutura",
+    "tipo": "MULTIPLA_ESCOLHA",
+    "duracaoMin": 270,
+    "gabaritoTipo": "PRELIMINAR"
+  },
+  "textosBase": [
+    {
+      "ref": "T1",
+      "titulo": "Nostalgia",
+      "conteudo": "[1] A nostalgia não é um dos sentimentos mais em voga na praça. Talvez porque, como já escrevi noutra crônica, ela seja uma espécie de caldo Knorr emocional: um tempero artificial, mistura de esquecimento com saudade, que garante cor e sabor a situações que, quando vividas, lá atrás, nem foram assim grande coisa.\n\n[2] Há também, acredito, outra razão para a desvalorização da nostalgia: por voltar nossos olhos ao passado, ela atua como uma âncora, impedindo o movimento “para o alto e avante”, direção na qual nos empurram os impulsos mais de acordo com a nossa época: a ambição, a ganância, a curiosidade.\n\n[3] Eu tenho cá minhas ambições, minha ganância, muita curiosidade, mas confesso que levo sempre no bolso dois ou três tabletes de nostalgia. Não por pensar que o passado seja melhor que o porvir — torço pelo contrário; acredito no contrário —, mas porque o passado é a matéria da qual somos feitos; é só o que temos. Se pudermos optar, melhor conservá-lo mergulhado em poesia do que protegido por naftalina, não?\n\n[4] Ao contrário do que alegam seus detratores, a nostalgia — pelo menos, a vertente que eu pratico — não é necessariamente uma visão empobrecedora da vida. Fellini nada em rios de nostalgia e, no entanto, ninguém pode acusar “Amarcord” ou “Oito e meio” de edulcorarem a infância, pode? A violência está lá, a confusão, o desamparo. Mesmo assim, tudo é belo, trabalhado pelas mãos do grande artista.\n\n[5] Pragmático leitor, sejamos nostálgicos! Se não estivermos um tanto bêbados, de vinho ou poesia, como sugeriu Baudelaire, a vida vira um mero trajeto do pó ao pó, com escalas por unhas encravadas e planilhas Excel. Sem um mínimo de trapaça no olhar, nada resiste a um exame mais apurado. Roma é uma gritaria em meio a ruínas. Napoleão, um baixinho nervoso. Marilyn, uma bêbada chata. Muito provavelmente, Fellini nunca teve um tio doido e narigudo que subiu numa árvore, os bolsos cheios de pedras, gritando “Eu quero uma mulher! Eu quero uma mulher!”, até ser resgatado por uma freira anã. Por isso temos a arte, para isso a nostalgia; para transformar o Miojo sem graça de nossas existências em algo mais próximo das “fotos ilustrativas” das embalagens, enfiando douradas coxas de frango e tenros filés onde havia somente farinha de trigo e gordura vegetal hidrogenada.\n\n[6] Penso essas coisas todas porque, em algumas semanas, mudo-me deste apartamento. Agora mesmo, enquanto escrevo, percebo-me melancólico como o diabo, olhando as paredes ou os vasos da varanda como uma paisagem da janela de um trem.\n\n[7] Passei aqui uma década. Cheguei com 23 anos — um aparelho 3x1 que ainda rodava as fitas gravadas na adolescência —, saio com 33 — previdência privada e alguns fios de barba branca. Debaixo deste teto, escrevi quatro livros, briguei com um amigo, fiz as pazes, tive o coração partido e colei seus pedacinhos.\n\n[8] Aqui, reencontrei o amor, casei e daqui me mudo para uma casa maior, como convém, com um quintal e um gramado, onde correrão meus futuros filhos e os rios de nostalgia que, em seu devido tempo, brotarão por entre as plantas.\n\nPRATA, Antônio. Nostalgia. **Folha de São Paulo**, São Paulo, 15 jun. 2011. Disponível em: https://www1.folha.uol.com.br. Acesso em: 28 ago. 2026. Adaptado.",
+      "temImagem": false,
+      "paginaPdf": 2
+    }
+  ],
+  "questoes": [
+    {
+      "numero": 5,
+      "secao": "Língua Portuguesa",
+      "textoBase": "T1",
+      "enunciado": "Em “Ao contrário do que alegam seus detratores, a nostalgia — pelo menos, a vertente que eu pratico — não é necessariamente uma visão empobrecedora da vida” (parágrafo 4), o termo que substitui a palavra **detratores**, sem prejuízo de seu sentido no texto, é",
+      "alternativas": {
+        "A": "delatores",
+        "B": "cúmplices",
+        "C": "idealizadores",
+        "D": "depreciadores",
+        "E": "investigadores"
+      },
+      "gabarito": "D",
+      "anulada": false,
+      "temImagem": false,
+      "paginaPdf": 3,
+      "temas": [
+        {
+          "caminho": "Língua Portuguesa > Semântica > Sinonímia",
+          "principal": true
+        }
+      ],
+      "confianca": "alta",
+      "observacoes": null
+    },
+    {
+      "numero": 9,
+      "secao": "Língua Portuguesa",
+      "textoBase": "T1",
+      "enunciado": "No trecho “Agora mesmo, enquanto escrevo, percebo-me melancólico como o diabo, **olhando as paredes ou os vasos da varanda como uma paisagem da janela de um trem**” (parágrafo 6), a oração assinalada apresenta valor semântico de",
+      "alternativas": {
+        "A": "fim",
+        "B": "modo",
+        "C": "concessão",
+        "D": "comparação",
+        "E": "proporcionalidade"
+      },
+      "gabarito": "B",
+      "anulada": false,
+      "temImagem": false,
+      "paginaPdf": 3,
+      "temas": [
+        {
+          "caminho": "Língua Portuguesa > Sintaxe > Orações Subordinadas Adverbiais",
+          "principal": true
+        }
+      ],
+      "confianca": "alta",
+      "observacoes": null
+    },
+    {
+      "numero": 22,
+      "secao": "Conhecimentos Específicos",
+      "textoBase": null,
+      "enunciado": "Uma equipe de infraestrutura está implantando uma solução de monitoramento de ativos em uma unidade operacional. O cronograma do projeto foi aprovado com as seguintes atividades, sua duração e sua relação de precedência:\n\n| Atividade | Descrição | Duração | Predecessoras |\n| :-: | :-- | :-: | :-: |\n| 1 | Levantamento | 2 dias | sem predecessora |\n| 2 | Arquitetura | 3 dias | 1 |\n| 3 | Contratação | 4 dias | 1 |\n| 4 | Configuração | 5 dias | 2 |\n| 5 | Preparação da operação | 2 dias | 3 |\n| 6 | Testes integrados | 3 dias | 4 e 5 |\n\nDurante a execução, a atividade 3 foi iniciada conforme o planejamento, mas concluída dois dias antes da data prevista. As durações das demais atividades e suas relações de precedência permanecem inalteradas. O gerente do projeto precisa atualizar o acompanhamento do cronograma e avaliar os efeitos dessa antecipação sobre a previsão de término, considerando o método do caminho crítico e os procedimentos de controle de mudanças.\n\nDiante desse cenário, o gerente deve, além de registrar a antecipação da atividade 3,",
+      "alternativas": {
+        "A": "manter a linha de base e classificar essa atividade como crítica por integrar uma das sequências que antecedem os testes integrados.",
+        "B": "manter a linha de base e antecipar o início dos testes integrados em dois dias, ajustando a previsão de término do projeto.",
+        "C": "manter a linha de base e preservar a previsão de término do projeto, pois a atividade 4 continua limitando o início dos testes integrados.",
+        "D": "revisar a linha de base e atualizar as datas planejadas das atividades posteriores, incorporando o desempenho observado ao cronograma aprovado.",
+        "E": "manter a linha de base e reduzir a previsão de término do projeto em dois dias, considerando a conclusão antecipada de uma atividade predecessora."
+      },
+      "gabarito": "C",
+      "anulada": false,
+      "temImagem": false,
+      "paginaPdf": 7,
+      "temas": [
+        {
+          "caminho": "Tecnologia da Informação > Gerência de Projetos > Gerenciamento do Cronograma > Método do Caminho Crítico",
+          "principal": true
+        }
+      ],
+      "confianca": "alta",
+      "observacoes": "Tabela convertida para Markdown."
+    },
+    {
+      "numero": 25,
+      "secao": "Conhecimentos Específicos",
+      "textoBase": null,
+      "enunciado": "Considere o código Java apresentado a seguir.\n\n```java\nimport java.util.*;\npublic class Main {\n    public static void main(String[] args) {\n        String s=\"o Brasil não conhece o Brasil\";\n        Set<String> c=new LinkedHashSet<String>();\n        c.add(s.substring(0,1));\n        c.add(s.substring(2,8));\n        c.add(s.substring(9,12));\n        c.add(s.substring(13,20));\n        c.add(s.substring(21,22));\n        c.add(s.substring(23));\n\n        for(String str: c)\n            System.out.printf(\"%s \",str);\n\n        System.out.print('.');\n    }\n}\n```\n\nO que será exibido no console quando o método main for executado?",
+      "alternativas": {
+        "A": "`Brasil conhece não o .`",
+        "B": "`conhece Brasil não o .`",
+        "C": "`o Brasil não conhece .`",
+        "D": "`o Brasil não conhece o Brasil .`",
+        "E": "`não conhece .`"
+      },
+      "gabarito": "C",
+      "anulada": false,
+      "temImagem": false,
+      "paginaPdf": 8,
+      "temas": [
+        {
+          "caminho": "Tecnologia da Informação > Programação > Java > Coleções",
+          "principal": true
+        },
+        {
+          "caminho": "Tecnologia da Informação > Programação > Java > Strings",
+          "principal": false
+        }
+      ],
+      "confianca": "alta",
+      "observacoes": null
+    },
+    {
+      "numero": 28,
+      "secao": "Conhecimentos Específicos",
+      "textoBase": null,
+      "enunciado": "O diagrama E-R apresentado a seguir está incompleto, pois as cardinalidades mínima e máxima que deveriam estar junto à entidade A não foram definidas.\n\n[Figura: entidade A ligada ao relacionamento R, que se liga à entidade B; junto à entidade B está a cardinalidade (0,n); junto à entidade A não há cardinalidade.]\n\nUm banco de dados é composto por três conjuntos, cujos elementos são instâncias da relação R e das entidades A e B, presentes nesse diagrama.\n\nA = {a1, a2, a3, a4}\nB = {b1, b2, b3}\nR = { (a1, b1), (a1, b2), (a2, b1), (a2, b2) }\n\nQuais cardinalidades mínima e máxima devem ser inseridas junto à entidade A de modo que esse banco de dados seja compatível com as regras definidas no diagrama E-R apresentado?",
+      "alternativas": {
+        "A": "(0, n)",
+        "B": "(1, 2)",
+        "C": "(0, 1)",
+        "D": "(2, n)",
+        "E": "(1, n)"
+      },
+      "gabarito": "A",
+      "anulada": false,
+      "temImagem": true,
+      "paginaPdf": 11,
+      "temas": [
+        {
+          "caminho": "Tecnologia da Informação > Banco de Dados > Modelagem de Dados > Modelo Entidade-Relacionamento > Cardinalidade",
+          "principal": true
+        }
+      ],
+      "confianca": "alta",
+      "observacoes": "Diagrama descrito em texto no enunciado; anexar a figura da página 11."
+    }
+  ]
+}

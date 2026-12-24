@@ -1,0 +1,221 @@
+<a class="back" routerLink="/admin/questoes">‹ Questões</a>
+
+<header class="page-head">
+  <h1>{{ question() ? 'Editar questão' : 'Nova questão' }}</h1>
+  @if (question(); as q) {
+    <span class="badge" [class.badge-warning]="q.status === 'PENDING'" [class.badge-success]="q.status === 'APPROVED'">{{ statusLabel[q.status] }}</span>
+  }
+</header>
+
+<div class="notice-area" aria-live="polite">
+  @if (notice(); as n) { <p class="alert alert-success">{{ n }}</p> }
+</div>
+
+@if (loading()) {
+  <p class="muted" role="status">Carregando…</p>
+} @else if (loadError(); as e) {
+  <p class="alert alert-danger" role="alert">{{ e }}</p>
+} @else {
+  <form class="editor" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <!-- Tipo -->
+    <fieldset class="card section">
+      <legend class="section-title">Tipo</legend>
+      <div class="choices">
+        @for (t of types; track t) {
+          <label>
+            <input type="radio" name="qtype" [checked]="type() === t" (change)="setType(t)" />
+            {{ typeLabel[t] }}
+          </label>
+        }
+      </div>
+    </fieldset>
+
+    <!-- Texto-base -->
+    <section class="card section">
+      <label class="check">
+        <input type="checkbox" formControlName="hasBaseText" />
+        Tem texto-base <span class="hint">(texto ou figura usado por várias questões)</span>
+      </label>
+      @if (hasBaseText()) {
+        @if (question()?.baseText; as bt) {
+          @if (bt.questionCount > 1) {
+            <p class="alert alert-warning">Este texto é usado por {{ bt.questionCount }} questões. Editar aqui muda em todas.</p>
+          }
+        }
+        <div class="grid-2">
+          <div class="field">
+            <label for="base-title">Título <span class="hint">(opcional)</span></label>
+            <input id="base-title" class="input" formControlName="baseTitle" placeholder="Texto I" />
+          </div>
+          <div class="field">
+            <label for="base-source">Fonte <span class="hint">(opcional)</span></label>
+            <input id="base-source" class="input" formControlName="baseSource" placeholder="Autor, veículo, ano" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="base-content">Texto</label>
+          <textarea id="base-content" class="input textarea tall" formControlName="baseContent" [attr.aria-invalid]="submitted() && !form.controls.baseContent.value.trim()"></textarea>
+        </div>
+      }
+    </section>
+
+    <!-- Enunciado -->
+    <section class="card section">
+      <div class="label-row">
+        <label for="statement" class="section-title">Enunciado</label>
+        <button type="button" class="btn btn-ghost btn-sm" (click)="previewStatement.set(!previewStatement())" [attr.aria-pressed]="previewStatement()">
+          {{ previewStatement() ? 'Editar' : 'Pré-visualizar' }}
+        </button>
+      </div>
+      @if (previewStatement()) {
+        <div class="preview"><app-markdown [text]="form.controls.statement.value" /></div>
+      } @else {
+        <textarea id="statement" class="input textarea tall" formControlName="statement" aria-describedby="statement-hint" [attr.aria-invalid]="submitted() && form.controls.statement.invalid"></textarea>
+      }
+      <span id="statement-hint" class="hint">Markdown: **negrito**, listas, tabelas e `código`. HTML não é aceito.</span>
+    </section>
+
+    <!-- Alternativas e gabarito -->
+    <fieldset class="card section">
+      <legend class="section-title">{{ type() === 'MULTIPLE_CHOICE' ? 'Alternativas e gabarito' : 'Gabarito' }}</legend>
+      @if (type() === 'MULTIPLE_CHOICE') {
+        <p class="hint">Marque a alternativa correta.</p>
+        <ol class="alternatives" formArrayName="alternatives">
+          @for (letter of letters.slice(0, altCount()); track letter; let i = $index) {
+            <li class="alternative" [class.correct]="form.controls.answer.value === letter">
+              <label class="answer-pick">
+                <input type="radio" name="answer-letter" [formControl]="form.controls.answer" [value]="letter" [attr.aria-label]="'Gabarito ' + letter" />
+                <span class="letter" aria-hidden="true">{{ letter }}</span>
+              </label>
+              <textarea class="input textarea" rows="2" [formControlName]="i" [attr.aria-label]="'Alternativa ' + letter" [attr.aria-invalid]="submitted() && !alternatives.at(i).value.trim()"></textarea>
+            </li>
+          }
+        </ol>
+        <div class="row-actions">
+          @if (altCount() < 5) { <button type="button" class="btn btn-ghost btn-sm" (click)="addAlternative()">+ Alternativa {{ letters[altCount()] }}</button> }
+          @if (altCount() > 2) { <button type="button" class="btn btn-ghost btn-sm" (click)="removeAlternative()">Tirar a {{ letters[altCount() - 1] }}</button> }
+        </div>
+      } @else {
+        <div class="choices">
+          <label><input type="radio" formControlName="answer" value="C" /> Certo</label>
+          <label><input type="radio" formControlName="answer" value="E" /> Errado</label>
+        </div>
+      }
+      <label class="check">
+        <input type="checkbox" formControlName="annulled" />
+        Questão anulada <span class="hint">(fica fora dos simulados personalizados e das estatísticas)</span>
+      </label>
+    </fieldset>
+
+    <!-- Temas -->
+    <section class="card section">
+      <label for="topic-add" class="section-title">Temas</label>
+      <p class="hint">De 1 a 5. O principal é o que conta nas estatísticas.</p>
+      @if (topicLinks().length) {
+        <ul class="topics">
+          @for (link of topicLinks(); track link.topicId) {
+            <li class="topic-row">
+              <label class="primary-pick">
+                <input type="radio" name="primary-topic" [checked]="link.isPrimary" (change)="setPrimary(link.topicId)" />
+                <span class="sr-only">Tema principal: </span>
+              </label>
+              <span class="topic-label">
+                {{ topics.label(link.topicId) }}
+                @if (link.isPrimary) { <span class="badge badge-brand">Principal</span> }
+                @if (topicArchived(link.topicId)) { <span class="badge badge-warning">Arquivado</span> }
+              </span>
+              <button type="button" class="btn btn-ghost btn-sm" (click)="removeTopic(link.topicId)">Tirar<span class="sr-only"> {{ topics.label(link.topicId) }}</span></button>
+            </li>
+          }
+        </ul>
+      }
+      @if (topicLinks().length < 5) {
+        <app-topic-picker inputId="topic-add" placeholder="Buscar tema para adicionar" [exclude]="excludedTopics()" (picked)="addTopic($event)" />
+        @if (!topics.topics().length) {
+          <p class="hint">A árvore está vazia: crie os temas em <a routerLink="/admin/temas">Temas</a>.</p>
+        }
+      }
+    </section>
+
+    <!-- Provas -->
+    <section class="card section">
+      <h2 class="section-title">Provas em que aparece</h2>
+      <p class="hint">Opcional. A mesma questão pode estar em várias provas, com um número em cada (ex.: Português comum a todas as ênfases).</p>
+      <div formArrayName="exams" class="exams">
+        @for (group of exams.controls; track group; let i = $index) {
+          <div class="exam-row" [formGroupName]="i">
+            <div class="field exam-select">
+              <label [for]="'exam-' + i">Prova</label>
+              <select [id]="'exam-' + i" class="input" formControlName="examId" [attr.aria-invalid]="submitted() && group.controls.examId.invalid">
+                <option value="" disabled>Escolha a prova</option>
+                @for (e of examOptions(); track e.id) { <option [value]="e.id">{{ examLabel(e) }}</option> }
+              </select>
+            </div>
+            <div class="field exam-number">
+              <label [for]="'exam-number-' + i">Nº</label>
+              <input [id]="'exam-number-' + i" class="input" type="number" inputmode="numeric" min="1" max="500" formControlName="number" [attr.aria-invalid]="submitted() && group.controls.number.invalid" />
+            </div>
+            <div class="field exam-section">
+              <label [for]="'exam-section-' + i">Seção <span class="hint">(opcional)</span></label>
+              <input [id]="'exam-section-' + i" class="input" formControlName="section" placeholder="Conhecimentos Específicos" />
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm remove-exam" (click)="removeExam(i)">Tirar<span class="sr-only"> esta prova</span></button>
+          </div>
+        }
+      </div>
+      <button type="button" class="btn btn-ghost btn-sm add" (click)="addExam()">+ Ligar a uma prova</button>
+      @if (!catalog.exams().length) {
+        <p class="hint">Nenhuma prova cadastrada ainda: cadastre em <a routerLink="/admin/cadastros" [queryParams]="{ aba: 'provas' }">Cadastros</a>.</p>
+      }
+    </section>
+
+    <!-- Comentário -->
+    <section class="card section">
+      <div class="label-row">
+        <label for="explanation" class="section-title">Comentário <span class="hint">(opcional)</span></label>
+        <button type="button" class="btn btn-ghost btn-sm" (click)="previewExplanation.set(!previewExplanation())" [attr.aria-pressed]="previewExplanation()">
+          {{ previewExplanation() ? 'Editar' : 'Pré-visualizar' }}
+        </button>
+      </div>
+      @if (previewExplanation()) {
+        <div class="preview"><app-markdown [text]="form.controls.explanation.value || '_Sem comentário._'" /></div>
+      } @else {
+        <textarea id="explanation" class="input textarea" rows="4" formControlName="explanation" placeholder="Por que a resposta é essa (aparece depois de responder, no simulado)"></textarea>
+      }
+    </section>
+
+    @if (question() && isAdmin()) {
+      <section class="card section">
+        <label for="status" class="section-title">Status</label>
+        <select id="status" class="input status-select" [value]="status()" (change)="status.set($any($event.target).value)">
+          @for (s of statuses; track s) { <option [value]="s">{{ statusLabel[s] }}</option> }
+        </select>
+        <span class="hint">Só questões aprovadas entram nos simulados.</span>
+      </section>
+    }
+
+    <div class="footer" aria-live="polite">
+      @if (submitted() && problems().length) {
+        <div class="alert alert-danger" role="alert">
+          <p>Falta pouco:</p>
+          <ul>@for (p of problems(); track p) { <li>{{ p }}</li> }</ul>
+        </div>
+      }
+      @if (error(); as e) {
+        <p class="alert alert-danger" role="alert">
+          {{ e.text }}
+          @if (e.existingId) { <a [routerLink]="['/admin/questoes', e.existingId]">Abrir a questão que já existe</a> }
+        </p>
+      }
+      <div class="footer-actions">
+        @if (question() && isAdmin()) {
+          <button type="button" class="btn btn-ghost danger-text" (click)="remove()" [disabled]="saving()">Excluir</button>
+        }
+        <a class="btn btn-ghost" routerLink="/admin/questoes">Cancelar</a>
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">{{ saving() ? 'Salvando…' : 'Salvar questão' }}</button>
+      </div>
+    </div>
+  </form>
+}
+
+<app-confirm-dialog />

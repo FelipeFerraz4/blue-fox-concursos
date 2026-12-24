@@ -1,5 +1,26 @@
 <h1>Olá, {{ firstName() }}</h1>
 
+<section class="card soon" aria-labelledby="revisao-titulo">
+  <h2 id="revisao-titulo">Revisão espaçada</h2>
+  @if (dueCount() === null) {
+    <p class="muted">Verificando revisões de hoje...</p>
+  } @else if (dueCount() === 0) {
+    <p class="muted">Nenhuma questão vencida para revisar hoje.</p>
+    <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem;">
+      <a class="btn btn-primary" routerLink="/simulados">Fazer simulado</a>
+      <a class="btn btn-ghost" routerLink="/desempenho">Ver desempenho</a>
+    </div>
+  } @else {
+    <p>Você tem <strong>{{ dueCount() }}</strong> questão(ões) para revisar hoje.</p>
+    <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem;">
+      <button type="button" class="btn btn-primary" [disabled]="startingReview()" (click)="startReview()">
+        {{ startingReview() ? 'Abrindo...' : 'Revisar hoje (' + dueCount() + ')' }}
+      </button>
+      <a class="btn btn-ghost" routerLink="/desempenho">Ver desempenho</a>
+    </div>
+  }
+</section>
+
 <section class="card account" aria-labelledby="conta-titulo">
   <h2 id="conta-titulo">Sua conta</h2>
   @if (meService.me(); as me) {
@@ -13,9 +34,4 @@
   } @else {
     <p class="muted">Carregando…</p>
   }
-</section>
-
-<section class="card soon">
-  <h2>Em construção</h2>
-  <p class="muted">Simulados, banco de questões e importação de provas aparecem aqui nas próximas etapas.</p>
 </section>

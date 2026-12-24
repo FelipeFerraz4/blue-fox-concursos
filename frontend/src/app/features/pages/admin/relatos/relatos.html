@@ -1,0 +1,61 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h1>Relatos de problema</h1>
+      <p class="lead">Analise relatos enviados pelos usuários e edite as questões afetadas.</p>
+    </div>
+    <a class="btn btn-ghost" routerLink="/admin/configuracoes">Configurações</a>
+  </header>
+
+  @if (error()) {
+    <div class="alert alert-danger" role="alert">{{ error() }}</div>
+  }
+
+  <div class="tab-row">
+    <button type="button" class="btn btn-sm" [class.btn-primary]="filter() === 'NEW'" [class.btn-ghost]="filter() !== 'NEW'" (click)="setFilter('NEW')">Novos</button>
+    <button type="button" class="btn btn-sm" [class.btn-primary]="filter() === 'IN_REVIEW'" [class.btn-ghost]="filter() !== 'IN_REVIEW'" (click)="setFilter('IN_REVIEW')">Em análise</button>
+    <button type="button" class="btn btn-sm" [class.btn-primary]="filter() === 'FIXED'" [class.btn-ghost]="filter() !== 'FIXED'" (click)="setFilter('FIXED')">Corrigidos</button>
+    <button type="button" class="btn btn-sm" [class.btn-primary]="filter() === ''" [class.btn-ghost]="filter() !== ''" (click)="setFilter('')">Todos</button>
+  </div>
+
+  @if (loading()) {
+    <p class="muted">Carregando relatos...</p>
+  } @else if (items().length === 0) {
+    <div class="card"><p class="muted">Nenhum relato neste filtro.</p></div>
+  } @else {
+    <div class="list">
+      @for (r of items(); track r.id) {
+        <article class="card item-card">
+          <div class="item-head">
+            <div class="badges">
+              <span class="badge badge-brand">{{ categoryLabels[r.category] }}</span>
+              <span class="badge" [class.badge-warning]="r.status === 'NEW' || r.status === 'IN_REVIEW'" [class.badge-success]="r.status === 'FIXED'">
+                {{ statusLabel(r.status) }}
+              </span>
+              @if (r.questionStatus === 'HIDDEN') {
+                <span class="badge badge-danger">Questão oculta</span>
+              }
+            </div>
+            <a class="btn btn-ghost btn-sm" [routerLink]="['/admin/questoes', r.questionId]">Editar questão</a>
+          </div>
+
+          <p><strong>Relato:</strong> {{ r.message }}</p>
+          <p class="muted small">{{ r.questionPreview }}</p>
+
+          <div class="field">
+            <label [for]="'note-' + r.id">Nota interna</label>
+            <input [id]="'note-' + r.id" class="input" type="text" [ngModel]="getNote(r.id)" (ngModelChange)="setNote(r.id, $event)" placeholder="Observação para o histórico..." />
+          </div>
+
+          <div class="actions">
+            <button type="button" class="btn btn-ghost btn-sm" [disabled]="busyId() === r.id" (click)="update(r.id, 'IN_REVIEW')">Em análise</button>
+            <button type="button" class="btn btn-primary btn-sm" [disabled]="busyId() === r.id" (click)="update(r.id, 'FIXED', r.questionStatus === 'HIDDEN')">
+              {{ r.questionStatus === 'HIDDEN' ? 'Marcar corrigido e reativar' : 'Marcar corrigido' }}
+            </button>
+            <button type="button" class="btn btn-ghost btn-sm" [disabled]="busyId() === r.id" (click)="update(r.id, 'DISMISSED', r.questionStatus === 'HIDDEN')">Descartar</button>
+          </div>
+        </article>
+      }
+    </div>
+  }
+</div>
