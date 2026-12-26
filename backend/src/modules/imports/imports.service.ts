@@ -26,7 +26,7 @@ import type {
   PreviewQuestionDto,
   PreviewTopicMatchDto,
 } from './imports.dto.js';
-import { questionKey, questionLabel, questionVariant, type ImportPayloadV1 } from './imports.types.js';
+import { questionKey, questionLabel, questionVariant, splitNameAcronym, type ImportPayloadV1, type ImportSphere } from './imports.types.js';
 import { buildZip } from './zip-builder.js';
 
 type TopicRow = { id: string; name: string; slug: string; path: string; parentId: string | null; depth: number; archivedAt: Date | null };
@@ -516,14 +516,25 @@ export class ImportsService {
     // Casamento com cadastros existentes
     const board = await this.prisma.examBoard.findFirst({
       where: {
-        OR: [{ acronym: { equals: p.banca.trim(), mode: 'insensitive' } }, { name: { equals: p.banca.trim(), mode: 'insensitive' } }],
+        OR: catalogNameMatch(p.banca),
       },
     });
     const agency = await this.prisma.agency.findFirst({
       where: {
-        OR: [{ acronym: { equals: p.orgao.trim(), mode: 'insensitive' } }, { name: { equals: p.orgao.trim(), mode: 'insensitive' } }],
+        OR: catalogNameMatch(p.orgao),
       },
     });
+    if (!board) {
+      const b = splitNameAcronym(p.banca);
+      warnings.push(`Banca nova será cadastrada: ${b.acronym}${b.name !== b.acronym ? ` (${b.name})` : ''}.`);
+    }
+    if (!agency) {
+      const a = splitNameAcronym(p.orgao);
+      warnings.push(
+        `Órgão novo será cadastrado: ${a.acronym}${a.name !== a.acronym ? ` (${a.name})` : ''}, esfera ${SPHERE_LABELS[toSphere(p.esfera)]}` +
+          (p.esfera ? '.' : ' (padrão; informe "esfera" no arquivo ou ajuste depois em Cadastros).'),
+      );
+    }
     const contest =
       board && agency
         ? await this.prisma.contest.findFirst({
@@ -671,8 +682,8 @@ export class ImportsService {
         warnings,
         exam: {
           matchedExamId: exam?.id ?? null,
-          boardName: board?.acronym ?? p.banca.trim(),
-          agencyName: agency?.acronym || agency?.name || p.orgao.trim(),
+          boardName: board?.acronym ?? splitNameAcronym(p.banca).acronym,
+          agencyName: agency?.acronym || agency?.name || splitNameAcronym(p.orgao).acronym,
           contestName: contest?.name ?? p.concurso.trim(),
           year: p.ano,
           positionName: position?.name ?? p.cargo.trim(),
@@ -714,23 +725,23 @@ export class ImportsService {
 
     let board = await tx.examBoard.findFirst({
       where: {
-        OR: [{ acronym: { equals: p.banca.trim(), mode: 'insensitive' } }, { name: { equals: p.banca.trim(), mode: 'insensitive' } }],
+        OR: catalogNameMatch(p.banca),
       },
     });
     if (!board) {
       board = await tx.examBoard.create({
-        data: { name: p.banca.trim(), acronym: p.banca.trim(), defaultQuestionType: examType },
+        data: { ...splitNameAcronym(p.banca), defaultQuestionType: examType },
       });
     }
 
     let agency = await tx.agency.findFirst({
       where: {
-        OR: [{ acronym: { equals: p.orgao.trim(), mode: 'insensitive' } }, { name: { equals: p.orgao.trim(), mode: 'insensitive' } }],
+        OR: catalogNameMatch(p.orgao),
       },
     });
     if (!agency) {
       agency = await tx.agency.create({
-        data: { name: p.orgao.trim(), acronym: p.orgao.trim(), sphere: GovernmentSphere.FEDERAL },
+        data: { ...splitNameAcronym(p.orgao), sphere: toSphere(p.esfera) },
       });
     }
 
@@ -900,6 +911,35 @@ function formatExamLabel(exam: {
   const code = exam.code ? `Prova ${exam.code}` : 'Prova';
   const spec = exam.position.specialty ? ` · ${exam.position.specialty}` : '';
   return `${exam.position.contest.board.acronym} · ${agency} ${exam.position.contest.year} · ${code}${spec}`;
+}
+
+/** Casa banca/órgão pelo texto inteiro ou pelas partes de "Nome (SIGLA)", sem diferenciar maiúsculas */
+function catalogNameMatch(text: string): { acronym?: { equals: string; mode: 'insensitive' }; name?: { equals: string; mode: 'insensitive' } }[] {
+  const full = text.trim();
+  const { name, acronym } = splitNameAcronym(full);
+  const values = [...new Set([full, name, acronym])];
+  return values.flatMap((value) => [
+    { acronym: { equals: value, mode: 'insensitive' as const } },
+    { name: { equals: value, mode: 'insensitive' as const } },
+  ]);
+}
+
+const SPHERE_BY_IMPORT: Record<ImportSphere, GovernmentSphere> = {
+  FEDERAL: GovernmentSphere.FEDERAL,
+  ESTADUAL: GovernmentSphere.STATE,
+  MUNICIPAL: GovernmentSphere.MUNICIPAL,
+  ESTATAL: GovernmentSphere.STATE_COMPANY,
+};
+
+const SPHERE_LABELS: Record<GovernmentSphere, string> = {
+  FEDERAL: 'federal',
+  STATE: 'estadual',
+  MUNICIPAL: 'municipal',
+  STATE_COMPANY: 'estatal',
+};
+
+function toSphere(value: ImportSphere | null | undefined): GovernmentSphere {
+  return (value && SPHERE_BY_IMPORT[value]) || GovernmentSphere.FEDERAL;
 }
 
 function emptyPreview(payload: ImportPayloadV1 | null): ImportPreviewDto {

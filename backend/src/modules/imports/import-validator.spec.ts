@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { mergeImportParts, validateImportPayload } from './import-validator.js';
-import type { ImportPayloadV1 } from './imports.types.js';
+import { mergeImportParts, normalizeImportPayload, validateImportPayload } from './import-validator.js';
+import { splitNameAcronym, type ImportPayloadV1 } from './imports.types.js';
 
 function basePayload(overrides: Partial<ImportPayloadV1> = {}): ImportPayloadV1 {
   return {
@@ -173,8 +173,85 @@ describe('import-validator', () => {
       expect(merged.errors).toEqual([]);
       expect(merged.payload?.questoes.map((x) => `${x.numero}${x.versao ?? ''}`)).toEqual(['1', '2Inglês', '2Espanhol', '3']);
 
-      const other = mergeImportParts([basePayload({ prova }), basePayload()]);
+      const other = mergeImportParts([basePayload({ prova }), basePayload({ prova: { ...prova, versoes: ['Inglês', 'Francês'] } })]);
       expect(other.errors[0]).toContain('"versoes" diferente');
+    });
+  });
+
+  describe('campos deduzidos (arquivo enxuto)', () => {
+    /** Arquivo só com o essencial: sem formato, tipo, ano, versoes, anulada nem principal */
+    function lean(questoes: unknown[], prova: Record<string, unknown> = {}): unknown {
+      return {
+        prova: {
+          banca: 'Instituto AOCP (AOCP)',
+          orgao: 'Corpo de Bombeiros Militar de Pernambuco (CBMPE)',
+          esfera: 'ESTADUAL',
+          concurso: 'CBMPE 2023',
+          data: '2023-10-15',
+          numeroProva: '01',
+          cargo: 'Oficial',
+          gabaritoTipo: 'DEFINITIVO',
+          ...prova,
+        },
+        questoes,
+      };
+    }
+    const mc = (numero: number, extra: Record<string, unknown> = {}) => ({
+      numero,
+      enunciado: `Questão ${numero}`,
+      alternativas: { A: 'a', B: 'b' },
+      gabarito: 'A',
+      temas: ['Língua Portuguesa > Semântica'],
+      ...extra,
+    });
+
+    it('preenche formato, tipo, ano, anulada e tema principal', () => {
+      const { payload, errors } = mergeImportParts([
+        lean([mc(1), mc(2, { gabarito: null, anulada: true, temas: [{ caminho: 'A > B' }, { caminho: 'C' }] })]),
+      ]);
+      expect(errors).toEqual([]);
+      expect(payload?.formato).toBe('blue-fox-concursos/v1');
+      expect(payload?.prova.tipo).toBe('MULTIPLA_ESCOLHA');
+      expect(payload?.prova.ano).toBe(2023);
+      expect(payload?.questoes[0].anulada).toBe(false);
+      expect(payload?.questoes[0].temas).toEqual([{ caminho: 'Língua Portuguesa > Semântica', principal: true }]);
+      expect(payload?.questoes[1].temas.map((t) => t.principal)).toEqual([true, false]);
+      expect(validateImportPayload(payload!).errors).toEqual([]);
+    });
+
+    it('deduz certo/errado quando nenhuma questão tem alternativas', () => {
+      const ce = { numero: 1, enunciado: 'Afirmação.', gabarito: 'E', temas: ['TI > Redes'] };
+      const { payload } = mergeImportParts([lean([ce])]);
+      expect(payload?.prova.tipo).toBe('CERTO_ERRADO');
+      expect(payload?.questoes[0].alternativas).toBeNull();
+      expect(validateImportPayload(payload!).errors).toEqual([]);
+    });
+
+    it('deduz as versões na ordem em que aparecem e mantém o principal explícito', () => {
+      const { payload } = mergeImportParts([
+        lean([mc(1), mc(2, { versao: 'Inglês' }), mc(2, { versao: 'Espanhol' })]),
+        lean([mc(3, { temas: [{ caminho: 'A' }, { caminho: 'B', principal: true }] })]),
+      ]);
+      expect(payload?.prova.versoes).toEqual(['Inglês', 'Espanhol']);
+      expect(payload?.questoes[3].temas.map((t) => t.principal)).toEqual([false, true]);
+      expect(validateImportPayload(payload!).errors).toEqual([]);
+    });
+
+    it('não muda o que veio informado e acusa esfera inválida', () => {
+      const full = basePayload();
+      normalizeImportPayload(full);
+      expect(full).toEqual(basePayload());
+
+      const bad = validateImportPayload(basePayload({ prova: { ...basePayload().prova, esfera: 'ESTADO' as never } }));
+      expect(bad.errors.some((e) => e.includes('"esfera"'))).toBe(true);
+    });
+
+    it('separa "Nome (SIGLA)" de banca e órgão', () => {
+      expect(splitNameAcronym('Corpo de Bombeiros Militar de Pernambuco (CBMPE)')).toEqual({
+        name: 'Corpo de Bombeiros Militar de Pernambuco',
+        acronym: 'CBMPE',
+      });
+      expect(splitNameAcronym(' Cesgranrio ')).toEqual({ name: 'Cesgranrio', acronym: 'Cesgranrio' });
     });
   });
 });

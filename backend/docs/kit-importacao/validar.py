@@ -13,6 +13,7 @@ import sys
 TIPOS = {"MULTIPLA_ESCOLHA", "CERTO_ERRADO"}
 GABARITOS = {"PRELIMINAR", "DEFINITIVO"}
 CONFIANCA = {"alta", "media", "baixa"}
+ESFERAS = {"FEDERAL", "ESTADUAL", "MUNICIPAL", "ESTATAL"}
 OBRIGATORIOS_PROVA = ["banca", "orgao", "concurso", "ano", "numeroProva", "cargo", "tipo", "gabaritoTipo"]
 
 
@@ -41,16 +42,61 @@ def carregar(caminhos):
         else:
             if dados.get("prova", {}).get("numeroProva") != base.get("prova", {}).get("numeroProva"):
                 erros.append(f"{caminho}: é de outra prova (numeroProva diferente)")
-            if dados.get("prova", {}).get("versoes") != base.get("prova", {}).get("versoes"):
+            v_parte, v_base = dados.get("prova", {}).get("versoes"), base.get("prova", {}).get("versoes")
+            if v_parte is not None and v_base is not None and v_parte != v_base:
                 erros.append(f'{caminho}: tem "versoes" diferente da primeira parte')
+            t_parte, t_base = dados.get("prova", {}).get("tipo"), base.get("prova", {}).get("tipo")
+            if t_parte is not None and t_base is not None and t_parte != t_base:
+                erros.append(f'{caminho}: tem "tipo" diferente da primeira parte')
             base["textosBase"] += dados.get("textosBase") or []
             base["questoes"] += dados.get("questoes") or []
+    if isinstance(base, dict):
+        completar(base)
     return base, erros
+
+
+def completar(d):
+    """Preenche o que o site deduz sozinho (mesmas regras do servidor)."""
+    d.setdefault("formato", "blue-fox-concursos/v1")
+    prova = d.get("prova")
+    if not isinstance(prova, dict):
+        return
+    questoes = [q for q in d.get("questoes") or [] if isinstance(q, dict)]
+    if prova.get("tipo") is None:
+        sem_alternativas = bool(questoes) and all(q.get("alternativas") is None for q in questoes)
+        prova["tipo"] = "CERTO_ERRADO" if sem_alternativas else "MULTIPLA_ESCOLHA"
+    data = prova.get("data")
+    if prova.get("ano") is None and isinstance(data, str) and len(data) == 10 and data[:4].isdigit():
+        prova["ano"] = int(data[:4])
+    if prova.get("versoes") is None:
+        achadas = []
+        for q in questoes:
+            v = (q.get("versao") or "").strip() if isinstance(q.get("versao"), str) else ""
+            if v and v not in achadas:
+                achadas.append(v)
+        if achadas:
+            prova["versoes"] = achadas
+    for q in questoes:
+        if q.get("anulada") is None:
+            q["anulada"] = False
+        q.setdefault("gabarito", None)
+        if "alternativas" not in q and prova["tipo"] == "CERTO_ERRADO":
+            q["alternativas"] = None
+        temas = q.get("temas")
+        if isinstance(temas, list):
+            temas = [{"caminho": t, "principal": False} if isinstance(t, str) else t for t in temas]
+            itens = [t for t in temas if isinstance(t, dict)]
+            for t in itens:
+                if t.get("principal") is None:
+                    t["principal"] = False
+            if itens and not any(t["principal"] is True for t in itens):
+                itens[0]["principal"] = True
+            q["temas"] = temas
 
 
 def conferir(d, parcial=False):
     erros, avisos = [], []
-    if d.get("formato") != "blue-fox-concursos/v1":
+    if d.get("formato") not in (None, "blue-fox-concursos/v1"):
         erros.append('"formato" deve ser "blue-fox-concursos/v1"')
 
     prova = d.get("prova") or {}
@@ -59,6 +105,8 @@ def conferir(d, parcial=False):
             erros.append(f'prova: falta "{campo}"')
     if prova.get("tipo") not in TIPOS:
         erros.append('prova: "tipo" deve ser MULTIPLA_ESCOLHA ou CERTO_ERRADO')
+    if prova.get("esfera") is not None and prova.get("esfera") not in ESFERAS:
+        erros.append('prova: "esfera" deve ser FEDERAL, ESTADUAL, MUNICIPAL, ESTATAL ou null')
     if prova.get("gabaritoTipo") not in GABARITOS:
         erros.append('prova: "gabaritoTipo" deve ser PRELIMINAR ou DEFINITIVO')
     elif prova["gabaritoTipo"] == "PRELIMINAR":
@@ -133,7 +181,9 @@ def conferir(d, parcial=False):
                     erros.append(f"questão {n}: letras de alternativa inválidas {sorted(opcoes - set('ABCDE'))}")
                 if any(not str(v).strip() for v in alt.values()):
                     erros.append(f"questão {n}: alternativa vazia")
-        if q.get("anulada") is True:
+        if not isinstance(q.get("anulada"), bool):
+            erros.append(f'questão {n}: "anulada" deve ser true ou false')
+        elif q.get("anulada") is True:
             pass
         elif q.get("gabarito") not in opcoes:
             erros.append(f"questão {n}: gabarito {q.get('gabarito')!r} não está entre as opções {sorted(opcoes)}")

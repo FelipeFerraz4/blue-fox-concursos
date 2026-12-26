@@ -16,16 +16,15 @@ Com este kit você transforma o PDF de uma prova de concurso em um arquivo que o
 
 ## Passo a passo
 
-1. **Separe os PDFs:** o caderno de questões e o gabarito. Anote o **número da prova** (está na capa, ex.: "PROVA 32"), porque um mesmo gabarito costuma trazer várias provas.
-2. **Veja se o gabarito é preliminar ou definitivo.** O preliminar sai logo depois da prova; o definitivo sai depois dos recursos e pode mudar respostas ou anular questões. Prefira o definitivo; se só houver o preliminar, tudo bem, depois dá para atualizar.
-3. **Abra a IA** e comece uma conversa nova.
-4. **Anexe os dois PDFs.**
-5. **Copie o texto de `PROMPT.md`**, preencha o que está entre `< >` (número da prova, tipo de gabarito) e envie.
-6. **Se a resposta parar no meio** (provas com 70 questões costumam passar do limite), a IA vai escrever `CONTINUA`. Responda "continue" e salve cada parte. O sistema junta as partes.
-7. **Salve a resposta** como um arquivo `.json` (ex.: `prova-32.json`). No ChatGPT/Gemini/Claude, use o botão de copiar do bloco de código e cole num editor de texto; salve com a extensão `.json`.
-8. **Envie no sistema** em **Importar prova**. Ele confere o arquivo, mostra o que encontrou e avisa se algo estiver errado.
-9. **Anexe as imagens** das questões marcadas com "tem imagem" na tela de revisão.
-10. **Pronto:** a prova vai para aprovação do admin. Enquanto isso, você já pode fazer o simulado dela.
+1. **Separe os PDFs:** o caderno de questões e o gabarito. Prefira o gabarito **definitivo** (sai depois dos recursos e pode mudar respostas ou anular questões); se só houver o preliminar, tudo bem, depois dá para atualizar.
+2. **Abra a IA** e comece uma conversa nova.
+3. **Anexe os dois PDFs.**
+4. **Copie o prompt** (botão **Copiar prompt** na tela **Importar prova**, ou o texto de `PROMPT.md`) e envie. Não há nada para preencher: a IA tira o número da prova e o tipo de gabarito dos PDFs.
+5. **Se a resposta parar no meio** (provas com 70 questões costumam passar do limite), a IA vai escrever `CONTINUA`. Responda "continue" e salve cada parte. O sistema junta as partes.
+6. **Salve a resposta** como um arquivo `.json` (ex.: `prova-32.json`). No ChatGPT/Gemini/Claude, use o botão de copiar do bloco de código e cole num editor de texto; salve com a extensão `.json`.
+7. **Envie no sistema** em **Importar prova**. Ele confere o arquivo, completa o que dá para deduzir (tipo da prova, ano, versões, tema principal), mostra o que encontrou e avisa se algo estiver errado ou se vai cadastrar banca ou órgão novo.
+8. **Anexe as imagens** das questões marcadas com "tem imagem" na tela de revisão.
+9. **Pronto:** a prova vai para aprovação do admin. Enquanto isso, você já pode fazer o simulado dela.
 
 ## Dicas para um resultado melhor
 
@@ -36,7 +35,7 @@ Com este kit você transforma o PDF de uma prova de concurso em um arquivo que o
 
 ## Prova com língua estrangeira à escolha?
 
-Quando o candidato escolhe Inglês ou Espanhol, o caderno traz as questões dessa parte duas vezes, com o mesmo número. Não precisa escolher: a IA extrai as duas versões num arquivo só (o prompt já explica como, com `"versoes"` na prova e `"versao"` em cada questão que muda). Na hora do simulado da prova original, cada pessoa escolhe a língua que fez.
+Quando o candidato escolhe Inglês ou Espanhol, o caderno traz as questões dessa parte duas vezes, com o mesmo número. Não precisa escolher: a IA extrai as duas versões num arquivo só (o prompt já explica como, com `"versao"` em cada questão que muda; o sistema monta a lista de versões sozinho). Na hora do simulado da prova original, cada pessoa escolhe a língua que fez.
 
 ## Gabarito saiu definitivo depois?
 

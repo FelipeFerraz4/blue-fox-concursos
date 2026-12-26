@@ -1,45 +1,27 @@
 {
-  "formato": "blue-fox-concursos/v1",
   "prova": {
-    "banca": "",
-    "orgao": "",
+    "banca": "Nome completo (SIGLA)",
+    "orgao": "Nome completo (SIGLA)",
+    "esfera": "FEDERAL",
     "concurso": "",
-    "ano": 0,
     "data": "AAAA-MM-DD",
     "numeroProva": "",
     "cargo": "",
     "enfase": null,
-    "tipo": "MULTIPLA_ESCOLHA",
     "duracaoMin": null,
-    "gabaritoTipo": "PRELIMINAR",
-    "versoes": null
+    "gabaritoTipo": "PRELIMINAR"
   },
   "textosBase": [
-    {
-      "ref": "T1",
-      "titulo": null,
-      "conteudo": "[1] ...\n\n[2] ...",
-      "temImagem": false,
-      "paginaPdf": null
-    }
+    { "ref": "T1", "titulo": null, "conteudo": "[1] ...\n\n[2] ..." }
   ],
   "questoes": [
     {
       "numero": 1,
-      "versao": null,
-      "secao": null,
       "textoBase": null,
       "enunciado": "",
       "alternativas": { "A": "", "B": "", "C": "", "D": "", "E": "" },
       "gabarito": "A",
-      "anulada": false,
-      "temImagem": false,
-      "paginaPdf": null,
-      "temas": [
-        { "caminho": "Disciplina > Assunto > Subassunto", "principal": true }
-      ],
-      "confianca": "alta",
-      "observacoes": null
+      "temas": ["Disciplina > Assunto > Subassunto"]
     }
   ]
 }

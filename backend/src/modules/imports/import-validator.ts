@@ -3,6 +3,7 @@ import { questionLabel, questionVariant, type ImportPayloadV1, type ImportQuesti
 const EXAM_TYPES = new Set(['MULTIPLA_ESCOLHA', 'CERTO_ERRADO']);
 const ANSWER_KEY_TYPES = new Set(['PRELIMINAR', 'DEFINITIVO']);
 const CONFIDENCE_LEVELS = new Set(['alta', 'media', 'baixa']);
+const SPHERES = new Set(['FEDERAL', 'ESTADUAL', 'MUNICIPAL', 'ESTATAL']);
 const LETTERS = ['A', 'B', 'C', 'D', 'E'] as const;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -38,7 +39,7 @@ export function mergeImportParts(parts: unknown[]): { payload: ImportPayloadV1 |
       continue;
     }
 
-    if (raw['formato'] !== 'blue-fox-concursos/v1') {
+    if (raw['formato'] !== undefined && raw['formato'] !== null && raw['formato'] !== 'blue-fox-concursos/v1') {
       errors.push(`${partLabel}"formato" deve ser "blue-fox-concursos/v1".`);
     }
 
@@ -64,10 +65,15 @@ export function mergeImportParts(parts: unknown[]): { payload: ImportPayloadV1 |
     if (partExamCode !== (base.prova?.numeroProva ?? '')) {
       errors.push(`${partLabel}é de outra prova (numeroProva diferente).`);
     }
-    if (prova['tipo'] !== base.prova?.tipo) {
+    // "tipo" e "versoes" podem faltar (são deduzidos); só acusa quando as duas partes informam e divergem
+    if (prova['tipo'] != null && base.prova?.tipo != null && prova['tipo'] !== base.prova.tipo) {
       errors.push(`${partLabel}tem "tipo" diferente da primeira parte.`);
     }
-    if (variantListKey(prova['versoes']) !== variantListKey(base.prova?.versoes)) {
+    if (
+      prova['versoes'] != null &&
+      base.prova?.versoes != null &&
+      variantListKey(prova['versoes']) !== variantListKey(base.prova.versoes)
+    ) {
       errors.push(`${partLabel}tem "versoes" diferente da primeira parte.`);
     }
 
@@ -89,6 +95,7 @@ export function mergeImportParts(parts: unknown[]): { payload: ImportPayloadV1 |
   }
 
   if (base) {
+    normalizeImportPayload(base);
     // Mesmo número: as versões na ordem de prova.versoes (a comum, sem versão, não repete número)
     const order = Array.isArray(base.prova?.versoes) ? base.prova.versoes.map((v) => (typeof v === 'string' ? v.trim() : '')) : [];
     const rank = (q: ImportQuestionV1 | undefined): number => order.indexOf(questionVariant(q ?? {}));
@@ -96,6 +103,55 @@ export function mergeImportParts(parts: unknown[]): { payload: ImportPayloadV1 |
   }
 
   return { payload: base, errors };
+}
+
+/**
+ * Preenche o que dá para deduzir, para o arquivo (e a IA) só trazer o essencial. Muda o próprio objeto.
+ * - `formato` ausente → "blue-fox-concursos/v1";
+ * - `prova.tipo` ausente → CERTO_ERRADO se nenhuma questão tem alternativas, senão MULTIPLA_ESCOLHA;
+ * - `prova.ano` ausente → ano de `prova.data`;
+ * - `prova.versoes` ausente → os `versao` das questões, na ordem em que aparecem;
+ * - `anulada` ausente → false; `gabarito` ausente → null; em certo/errado, `alternativas` ausente → null;
+ * - tema escrito só como texto vira `{ caminho }`; sem nenhum `principal: true`, o primeiro é o principal.
+ */
+export function normalizeImportPayload(payload: ImportPayloadV1): void {
+  if (!isRecord(payload)) return;
+  if (payload.formato == null) payload.formato = 'blue-fox-concursos/v1';
+  const prova = payload.prova;
+  if (!isRecord(prova)) return;
+  const questoes: ImportQuestionV1[] = Array.isArray(payload.questoes) ? payload.questoes.filter(isRecord) : [];
+
+  if (prova.tipo == null) {
+    const withoutOptions = questoes.length > 0 && questoes.every((q) => q.alternativas == null);
+    prova.tipo = withoutOptions ? 'CERTO_ERRADO' : 'MULTIPLA_ESCOLHA';
+  }
+  if (prova.ano == null && typeof prova.data === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(prova.data)) {
+    prova.ano = Number(prova.data.slice(0, 4));
+  }
+  if (prova.versoes == null) {
+    const found: string[] = [];
+    for (const q of questoes) {
+      const variant = typeof q.versao === 'string' ? q.versao.trim() : '';
+      if (variant && !found.includes(variant)) found.push(variant);
+    }
+    if (found.length > 0) prova.versoes = found;
+  }
+
+  for (const q of questoes) {
+    if (q.anulada == null) q.anulada = false;
+    if (q.gabarito === undefined) q.gabarito = null;
+    if (q.alternativas === undefined && prova.tipo === 'CERTO_ERRADO') q.alternativas = null;
+    if (Array.isArray(q.temas)) {
+      q.temas = (q.temas as unknown[]).map((t) =>
+        typeof t === 'string' ? { caminho: t, principal: false } : (t as ImportQuestionV1['temas'][number]),
+      );
+      const items = q.temas.filter(isRecord);
+      for (const t of items) {
+        if (t.principal == null) t.principal = false;
+      }
+      if (items.length > 0 && !items.some((t) => t.principal === true)) items[0].principal = true;
+    }
+  }
 }
 
 /**
@@ -120,6 +176,10 @@ export function validateImportPayload(payload: ImportPayloadV1): { errors: strin
     if (!asNonEmptyString(prova[field])) {
       errors.push(`prova: falta "${field}".`);
     }
+  }
+
+  if (prova.esfera != null && !SPHERES.has(prova.esfera)) {
+    errors.push('prova: "esfera" deve ser FEDERAL, ESTADUAL, MUNICIPAL, ESTATAL ou null.');
   }
 
   if (typeof prova.ano !== 'number' || !Number.isInteger(prova.ano) || prova.ano < 1950 || prova.ano > 2100) {
