@@ -48,13 +48,13 @@ export class ImportsController {
   @Post('preview')
   @ApiOperation({ summary: 'Validate JSON part(s) and preview exam, topics and duplicate matches' })
   preview(@Body() dto: ImportPartsDto): Promise<ImportPreviewDto> {
-    return this.imports.preview(dto.parts);
+    return this.imports.preview(dto.parts, dto.exam);
   }
 
   @Post()
   @ApiOperation({ summary: 'Create an import batch from validated JSON part(s)' })
   create(@Body() dto: ImportPartsDto, @CurrentUser() user: KeycloakUser): Promise<ImportBatchSummaryDto> {
-    return this.imports.createImport(dto.parts, user);
+    return this.imports.createImport(dto.parts, user, dto.exam);
   }
 
   @Get('batches')

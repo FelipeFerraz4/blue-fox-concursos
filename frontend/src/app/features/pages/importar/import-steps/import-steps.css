@@ -1,0 +1,57 @@
+.steps {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps li {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.625rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.5rem;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.steps li.current {
+  border-color: var(--border-brand);
+  background: var(--surface-brand);
+  color: var(--text-strong);
+  font-weight: 600;
+}
+
+.steps li.done {
+  color: var(--text);
+}
+
+.num {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+  font-size: 0.8rem;
+}
+
+.steps li.current .num {
+  background: var(--surface-brand-strong);
+  color: var(--link);
+}
+
+/* No celular só o número das etapas que não são a atual, para caber numa linha */
+.steps li:not(.current) .label {
+  display: none;
+}
+
+@media (min-width: 640px) {
+  .steps li:not(.current) .label {
+    display: inline;
+  }
+}

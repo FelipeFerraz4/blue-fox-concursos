@@ -1,6 +1,28 @@
+import type { GovernmentSphere } from './catalog.model';
+
 export type AnswerKeyStatus = 'PRELIMINARY' | 'FINAL';
 export type ImportBatchStatus = 'PENDING' | 'APPROVED' | 'PARTIAL' | 'REJECTED';
 export type QuestionType = 'MULTIPLE_CHOICE' | 'TRUE_FALSE';
+
+/** Correções da conferência (etapa 2), aplicadas pelo servidor por cima do arquivo */
+export interface ImportExamOverrides {
+  boardId?: string | null;
+  boardName?: string;
+  boardAcronym?: string;
+  agencyId?: string | null;
+  agencyName?: string;
+  agencyAcronym?: string;
+  agencySphere?: GovernmentSphere;
+  contestName?: string;
+  year?: number;
+  date?: string | null;
+  positionName?: string;
+  specialty?: string | null;
+  code?: string;
+  durationMin?: number | null;
+  questionType?: QuestionType;
+  answerKeyStatus?: AnswerKeyStatus;
+}
 
 export interface PreviewExamSummary {
   matchedExamId: string | null;
@@ -16,6 +38,14 @@ export interface PreviewExamSummary {
   answerKeyStatus: AnswerKeyStatus;
   /** Versões do arquivo (ex.: ["Inglês", "Espanhol"]); vazio = prova única */
   variants: string[];
+  /** Banca encontrada (id) ou proposta para cadastro (id null) */
+  board: { id: string | null; name: string; acronym: string };
+  agency: { id: string | null; name: string; acronym: string; sphere: GovernmentSphere };
+  /** A esfera veio do arquivo ou da conferência (false = padrão federal) */
+  sphereInformed: boolean;
+  durationMin: number | null;
+  /** Campos deduzidos pelo sistema: 'tipo', 'ano', 'versoes' */
+  deduced: string[];
   willCreate: {
     board: boolean;
     agency: boolean;

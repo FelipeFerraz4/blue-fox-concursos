@@ -1,10 +1,108 @@
-import { ArrayMinSize, IsArray, IsIn, IsOptional, IsString, IsUUID } from 'class-validator';
-import type { AnswerKeyStatus, ImportBatchStatus, QuestionType } from '../../generated/prisma/enums.js';
+import { Type } from 'class-transformer';
+import {
+  ArrayMinSize,
+  IsArray,
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Matches,
+  Max,
+  MaxLength,
+  Min,
+  ValidateIf,
+  ValidateNested,
+} from 'class-validator';
+import type { AnswerKeyStatus, GovernmentSphere, ImportBatchStatus, QuestionType } from '../../generated/prisma/enums.js';
+
+/** Correções da conferência (etapa 2): campo ausente = mantém o do arquivo; null limpa (id, data, ênfase, duração) */
+export class ImportExamOverridesDto {
+  @IsOptional()
+  @IsUUID()
+  boardId?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  boardName?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  boardAcronym?: string;
+
+  @IsOptional()
+  @IsUUID()
+  agencyId?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  agencyName?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  agencyAcronym?: string;
+
+  @IsOptional()
+  @IsIn(['FEDERAL', 'STATE', 'MUNICIPAL', 'STATE_COMPANY'])
+  agencySphere?: GovernmentSphere;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  contestName?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1950)
+  @Max(2100)
+  year?: number;
+
+  @ValidateIf((_, v) => v !== undefined && v !== null)
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  date?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  positionName?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  specialty?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  code?: string;
+
+  @ValidateIf((_, v) => v !== undefined && v !== null)
+  @IsInt()
+  @Min(1)
+  durationMin?: number | null;
+
+  @IsOptional()
+  @IsIn(['MULTIPLE_CHOICE', 'TRUE_FALSE'])
+  questionType?: QuestionType;
+
+  @IsOptional()
+  @IsIn(['PRELIMINARY', 'FINAL'])
+  answerKeyStatus?: AnswerKeyStatus;
+}
 
 export class ImportPartsDto {
   @IsArray()
   @ArrayMinSize(1)
   parts!: unknown[];
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => ImportExamOverridesDto)
+  exam?: ImportExamOverridesDto;
 }
 
 export class RejectBatchDto {
@@ -44,6 +142,15 @@ export interface PreviewExamSummaryDto {
   answerKeyStatus: AnswerKeyStatus;
   /** Versões declaradas no arquivo (ex.: ["Inglês", "Espanhol"]); vazio = prova única */
   variants: string[];
+  /** Banca encontrada (id) ou proposta para cadastro (id null), já separada em nome e sigla */
+  board: { id: string | null; name: string; acronym: string };
+  /** Órgão encontrado (id) ou proposto (id null); `sphere` é a do cadastro ou a que será usada */
+  agency: { id: string | null; name: string; acronym: string; sphere: GovernmentSphere };
+  /** A esfera veio do arquivo ou da conferência (false = padrão federal) */
+  sphereInformed: boolean;
+  durationMin: number | null;
+  /** Campos da prova deduzidos pelo sistema (tipo, ano, versoes) */
+  deduced: string[];
   willCreate: {
     board: boolean;
     agency: boolean;

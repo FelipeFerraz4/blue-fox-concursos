@@ -1,0 +1,111 @@
+.page {
+  display: grid;
+  gap: 1rem;
+}
+
+.lead {
+  margin: 0.25rem 0 0;
+  color: var(--text-muted);
+}
+
+h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.label-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.5rem;
+}
+
+.label-row > label,
+.field-title {
+  font-weight: 600;
+  font-size: 0.875rem;
+  color: var(--text-strong);
+  padding: 0;
+}
+
+/* Etiqueta de origem do valor: ✓ encontrado/deduzido, ● novo, ⚠ conferir */
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid transparent;
+}
+
+.status[data-kind='ok'] {
+  color: var(--success-text);
+  background: var(--success-bg);
+  border-color: var(--success-border);
+}
+
+.status[data-kind='ok']::before {
+  content: '✓';
+}
+
+.status[data-kind='new'] {
+  color: var(--link);
+  background: var(--surface-brand);
+  border-color: var(--border-brand);
+}
+
+.status[data-kind='new']::before {
+  content: '●';
+  font-size: 0.6rem;
+}
+
+.status[data-kind='check'] {
+  color: var(--warning-text);
+  background: var(--warning-bg);
+  border-color: var(--warning-border);
+}
+
+.status[data-kind='check']::before {
+  content: '⚠';
+}
+
+.sub-fields {
+  padding-left: 0.75rem;
+  border-left: 3px solid var(--border-brand);
+}
+
+fieldset.field {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+
+fieldset.field.sub-fields {
+  padding-left: 0.75rem;
+}
+
+legend.label-row {
+  width: 100%;
+  padding: 0;
+  margin-bottom: 0.375rem;
+}
+
+.value {
+  margin: 0;
+  color: var(--text-strong);
+}
+
+.error-list {
+  margin: 0.375rem 0 0;
+  padding-left: 1.25rem;
+}
+
+.nav-bar {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}

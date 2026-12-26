@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { mergeImportParts, normalizeImportPayload, validateImportPayload } from './import-validator.js';
-import { splitNameAcronym, type ImportPayloadV1 } from './imports.types.js';
+import { applyExamOverrides, joinNameAcronym, splitNameAcronym, type ImportPayloadV1 } from './imports.types.js';
 
 function basePayload(overrides: Partial<ImportPayloadV1> = {}): ImportPayloadV1 {
   return {
@@ -252,6 +252,46 @@ describe('import-validator', () => {
         acronym: 'CBMPE',
       });
       expect(splitNameAcronym(' Cesgranrio ')).toEqual({ name: 'Cesgranrio', acronym: 'Cesgranrio' });
+    });
+  });
+
+  describe('correções da conferência (etapa 2)', () => {
+    it('aplica só os campos enviados, por cima do arquivo', () => {
+      const payload = basePayload();
+      applyExamOverrides(payload, {
+        boardId: '00000000-0000-0000-0000-000000000001',
+        agencyName: 'Petrobras Transporte S.A.',
+        agencySphere: 'STATE_COMPANY',
+        date: null,
+        specialty: '',
+        questionType: 'TRUE_FALSE',
+        answerKeyStatus: 'PRELIMINARY',
+      });
+      expect(payload.prova).toMatchObject({
+        bancaId: '00000000-0000-0000-0000-000000000001',
+        banca: 'Cesgranrio',
+        orgao: 'Petrobras Transporte S.A. (Transpetro)',
+        esfera: 'ESTATAL',
+        data: null,
+        enfase: null,
+        tipo: 'CERTO_ERRADO',
+        gabaritoTipo: 'PRELIMINAR',
+        concurso: 'PSP 2026',
+        cargo: 'Analista',
+      });
+    });
+
+    it('junta nome e sigla sem repetir quando são iguais', () => {
+      expect(joinNameAcronym('Instituto AOCP', 'AOCP')).toBe('Instituto AOCP (AOCP)');
+      expect(joinNameAcronym('Cesgranrio', 'cesgranrio')).toBe('Cesgranrio');
+      expect(splitNameAcronym(joinNameAcronym('Instituto AOCP', 'AOCP'))).toEqual({ name: 'Instituto AOCP', acronym: 'AOCP' });
+    });
+
+    it('informa os campos deduzidos', () => {
+      const { deduced } = mergeImportParts([
+        { prova: { ...basePayload().prova, tipo: undefined, ano: undefined }, questoes: basePayload().questoes },
+      ]);
+      expect(deduced).toEqual(['tipo', 'ano']);
     });
   });
 });

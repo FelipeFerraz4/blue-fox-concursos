@@ -26,7 +26,16 @@ import type {
   PreviewQuestionDto,
   PreviewTopicMatchDto,
 } from './imports.dto.js';
-import { questionKey, questionLabel, questionVariant, splitNameAcronym, type ImportPayloadV1, type ImportSphere } from './imports.types.js';
+import {
+  applyExamOverrides,
+  questionKey,
+  questionLabel,
+  questionVariant,
+  splitNameAcronym,
+  type ImportExamOverrides,
+  type ImportPayloadV1,
+  type ImportSphere,
+} from './imports.types.js';
 import { buildZip } from './zip-builder.js';
 
 type TopicRow = { id: string; name: string; slug: string; path: string; parentId: string | null; depth: number; archivedAt: Date | null };
@@ -92,13 +101,13 @@ export class ImportsService {
     }));
   }
 
-  async preview(parts: unknown[]): Promise<ImportPreviewDto> {
-    const analysis = await this.analyze(parts);
+  async preview(parts: unknown[], overrides?: ImportExamOverrides): Promise<ImportPreviewDto> {
+    const analysis = await this.analyze(parts, overrides);
     return analysis.preview;
   }
 
-  async createImport(parts: unknown[], actor: Actor): Promise<ImportBatchSummaryDto> {
-    const analysis = await this.analyze(parts);
+  async createImport(parts: unknown[], actor: Actor, overrides?: ImportExamOverrides): Promise<ImportBatchSummaryDto> {
+    const analysis = await this.analyze(parts, overrides);
     if (!analysis.preview.valid || !analysis.payload) {
       throw new BadRequestException({
         statusCode: 400,
@@ -493,12 +502,16 @@ export class ImportsService {
     return this.getBatch(batchId, actor);
   }
 
-  private async analyze(parts: unknown[]): Promise<{ payload: ImportPayloadV1 | null; preview: ImportPreviewDto }> {
+  private async analyze(
+    parts: unknown[],
+    overrides?: ImportExamOverrides,
+  ): Promise<{ payload: ImportPayloadV1 | null; preview: ImportPreviewDto }> {
     const merged = mergeImportParts(parts);
     const errors = [...merged.errors];
     let warnings: string[] = [];
 
     if (merged.payload) {
+      applyExamOverrides(merged.payload, overrides);
       const validation = validateImportPayload(merged.payload);
       errors.push(...validation.errors);
       warnings = validation.warnings;
@@ -514,16 +527,15 @@ export class ImportsService {
     const answerKeyStatus = p.gabaritoTipo === 'DEFINITIVO' ? AnswerKeyStatus.FINAL : AnswerKeyStatus.PRELIMINARY;
 
     // Casamento com cadastros existentes
-    const board = await this.prisma.examBoard.findFirst({
-      where: {
-        OR: catalogNameMatch(p.banca),
-      },
-    });
-    const agency = await this.prisma.agency.findFirst({
-      where: {
-        OR: catalogNameMatch(p.orgao),
-      },
-    });
+    const board = await findBoard(this.prisma, p);
+    const agency = await findAgency(this.prisma, p);
+    const missing = [
+      p.bancaId && !board ? 'A banca escolhida não existe mais; escolha outra.' : null,
+      p.orgaoId && !agency ? 'O órgão escolhido não existe mais; escolha outro.' : null,
+    ].filter((e): e is string => e !== null);
+    if (missing.length > 0) {
+      return { payload, preview: { ...emptyPreview(payload), errors: missing, warnings } };
+    }
     if (!board) {
       const b = splitNameAcronym(p.banca);
       warnings.push(`Banca nova será cadastrada: ${b.acronym}${b.name !== b.acronym ? ` (${b.name})` : ''}.`);
@@ -532,7 +544,7 @@ export class ImportsService {
       const a = splitNameAcronym(p.orgao);
       warnings.push(
         `Órgão novo será cadastrado: ${a.acronym}${a.name !== a.acronym ? ` (${a.name})` : ''}, esfera ${SPHERE_LABELS[toSphere(p.esfera)]}` +
-          (p.esfera ? '.' : ' (padrão; informe "esfera" no arquivo ou ajuste depois em Cadastros).'),
+          (p.esfera ? '.' : ' (padrão).'),
       );
     }
     const contest =
@@ -693,6 +705,15 @@ export class ImportsService {
           questionType: examType,
           answerKeyStatus,
           variants: (p.versoes ?? []).map((v) => v.trim()),
+          board: board
+            ? { id: board.id, name: board.name, acronym: board.acronym }
+            : { id: null, ...splitNameAcronym(p.banca) },
+          agency: agency
+            ? { id: agency.id, name: agency.name, acronym: agency.acronym ?? agency.name, sphere: agency.sphere }
+            : { id: null, ...splitNameAcronym(p.orgao), sphere: toSphere(p.esfera) },
+          sphereInformed: agency ? true : Boolean(p.esfera),
+          durationMin: p.duracaoMin ?? null,
+          deduced: merged.deduced,
           willCreate: {
             board: !board,
             agency: !agency,
@@ -723,22 +744,14 @@ export class ImportsService {
     const p = payload.prova;
     const examType = p.tipo === 'CERTO_ERRADO' ? QuestionType.TRUE_FALSE : QuestionType.MULTIPLE_CHOICE;
 
-    let board = await tx.examBoard.findFirst({
-      where: {
-        OR: catalogNameMatch(p.banca),
-      },
-    });
+    let board = await findBoard(tx, p);
     if (!board) {
       board = await tx.examBoard.create({
         data: { ...splitNameAcronym(p.banca), defaultQuestionType: examType },
       });
     }
 
-    let agency = await tx.agency.findFirst({
-      where: {
-        OR: catalogNameMatch(p.orgao),
-      },
-    });
+    let agency = await findAgency(tx, p);
     if (!agency) {
       agency = await tx.agency.create({
         data: { ...splitNameAcronym(p.orgao), sphere: toSphere(p.esfera) },
@@ -911,6 +924,22 @@ function formatExamLabel(exam: {
   const code = exam.code ? `Prova ${exam.code}` : 'Prova';
   const spec = exam.position.specialty ? ` · ${exam.position.specialty}` : '';
   return `${exam.position.contest.board.acronym} · ${agency} ${exam.position.contest.year} · ${code}${spec}`;
+}
+
+type CatalogClient = Pick<Prisma.TransactionClient, 'examBoard' | 'agency'>;
+
+/** Banca escolhida na conferência (id) ou casada pelo texto do arquivo */
+function findBoard(client: CatalogClient, p: ImportPayloadV1['prova']) {
+  return p.bancaId
+    ? client.examBoard.findUnique({ where: { id: p.bancaId } })
+    : client.examBoard.findFirst({ where: { OR: catalogNameMatch(p.banca) } });
+}
+
+/** Órgão escolhido na conferência (id) ou casado pelo texto do arquivo */
+function findAgency(client: CatalogClient, p: ImportPayloadV1['prova']) {
+  return p.orgaoId
+    ? client.agency.findUnique({ where: { id: p.orgaoId } })
+    : client.agency.findFirst({ where: { OR: catalogNameMatch(p.orgao) } });
 }
 
 /** Casa banca/órgão pelo texto inteiro ou pelas partes de "Nome (SIGLA)", sem diferenciar maiúsculas */

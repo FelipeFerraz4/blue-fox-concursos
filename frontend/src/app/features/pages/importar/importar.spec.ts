@@ -1,7 +1,8 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
-import { AuthService } from '../../../core/services/auth/auth.service';
+import { Router, provideRouter } from '@angular/router';
+import { ImportWizardStore } from '../../../core/services/imports/import-wizard.store';
 import { ImportsService } from '../../../core/services/imports/imports.service';
+import { validPreview } from './import-fixtures';
 import { ImportarPage } from './importar';
 
 describe('ImportarPage', () => {
@@ -31,7 +32,6 @@ describe('ImportarPage', () => {
       imports: [ImportarPage],
       providers: [
         provideRouter([]),
-        { provide: AuthService, useValue: { hasAnyRole: () => true } },
         { provide: ImportsService, useValue: { preview: previewSpy, getPrompt: vi.fn() } },
       ],
     }).compileComponents();
@@ -52,5 +52,29 @@ describe('ImportarPage', () => {
     expect(previewSpy).toHaveBeenCalledWith([{ formato: 'errado' }]);
     expect(el.textContent).toContain('Erros encontrados (1)');
     expect(el.textContent).toContain('"formato" deve ser "blue-fox-concursos/v1"');
+  });
+
+  it('com o arquivo válido, monta a conferência e vai para a etapa 2', async () => {
+    const preview = validPreview();
+    await TestBed.configureTestingModule({
+      imports: [ImportarPage],
+      providers: [provideRouter([]), { provide: ImportsService, useValue: { preview: vi.fn().mockResolvedValue(preview), getPrompt: vi.fn() } }],
+    }).compileComponents();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const wizard = TestBed.inject(ImportWizardStore);
+
+    const fixture = TestBed.createComponent(ImportarPage);
+    await fixture.whenStable();
+    const el: HTMLElement = fixture.nativeElement;
+    const textarea = el.querySelector('#json-paste') as HTMLTextAreaElement;
+    textarea.value = '{"prova":{}}';
+    textarea.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    (el.querySelector('button.btn-primary') as HTMLButtonElement).click();
+    await fixture.whenStable();
+
+    expect(navigate).toHaveBeenCalledWith(['/importar/conferir']);
+    expect(wizard.parts()).toEqual([{ prova: {} }]);
+    expect(wizard.form()).toMatchObject({ boardChoice: 'new', boardAcronym: 'AOCP', agencySphere: 'STATE', durationMin: 300 });
   });
 });

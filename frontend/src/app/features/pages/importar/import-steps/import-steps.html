@@ -1,0 +1,8 @@
+<ol class="steps" aria-label="Etapas da importação">
+  @for (s of steps; track s.n) {
+    <li [class.done]="s.n < current()" [class.current]="s.n === current()" [attr.aria-current]="s.n === current() ? 'step' : null">
+      <span class="num" aria-hidden="true">{{ s.n < current() ? '✓' : s.n }}</span>
+      <span class="label">{{ s.label }}</span>
+    </li>
+  }
+</ol>

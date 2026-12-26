@@ -93,6 +93,20 @@ export const routes: Routes = [
         loadComponent: () => import('./features/pages/importar/importar').then((m) => m.ImportarPage),
       },
       {
+        path: 'importar/conferir',
+        title: 'Conferir dados da prova · Blue Fox Concursos',
+        canActivate: [authGuard],
+        data: { roles: QUIZ_IMPORT_ROLES },
+        loadComponent: () => import('./features/pages/importar/conferir/conferir').then((m) => m.ImportarConferirPage),
+      },
+      {
+        path: 'importar/revisar',
+        title: 'Revisar importação · Blue Fox Concursos',
+        canActivate: [authGuard],
+        data: { roles: QUIZ_IMPORT_ROLES },
+        loadComponent: () => import('./features/pages/importar/revisar/revisar').then((m) => m.ImportarRevisarPage),
+      },
+      {
         path: 'importar/como-funciona',
         title: 'Como importar · Blue Fox Concursos',
         canActivate: [authGuard],

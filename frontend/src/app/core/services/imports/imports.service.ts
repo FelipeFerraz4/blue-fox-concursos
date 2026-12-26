@@ -6,6 +6,7 @@ import type {
   ExistingExamItem,
   ImportBatchDetail,
   ImportBatchSummary,
+  ImportExamOverrides,
   ImportPreview,
   MediaAsset,
 } from '../../../shared/model/types/import.model';
@@ -27,12 +28,12 @@ export class ImportsService {
     return firstValueFrom(this.http.get<ExistingExamItem[]>(`${this.base}/exams`));
   }
 
-  preview(parts: unknown[]): Promise<ImportPreview> {
-    return firstValueFrom(this.http.post<ImportPreview>(`${this.base}/preview`, { parts }));
+  preview(parts: unknown[], exam?: ImportExamOverrides): Promise<ImportPreview> {
+    return firstValueFrom(this.http.post<ImportPreview>(`${this.base}/preview`, exam ? { parts, exam } : { parts }));
   }
 
-  createImport(parts: unknown[]): Promise<ImportBatchSummary> {
-    return firstValueFrom(this.http.post<ImportBatchSummary>(this.base, { parts }));
+  createImport(parts: unknown[], exam?: ImportExamOverrides): Promise<ImportBatchSummary> {
+    return firstValueFrom(this.http.post<ImportBatchSummary>(this.base, exam ? { parts, exam } : { parts }));
   }
 
   listBatches(scope: 'mine' | 'all' = 'mine'): Promise<ImportBatchSummary[]> {

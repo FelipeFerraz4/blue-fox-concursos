@@ -1,0 +1,203 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h1>Conferir dados da prova</h1>
+      <p class="lead">Preenchemos com o que encontramos no arquivo e nos cadastros. Corrija só o que estiver errado.</p>
+    </div>
+  </header>
+
+  <app-import-steps [current]="2" />
+
+  @if (error()) {
+    <div class="alert alert-danger" role="alert">{{ error() }}</div>
+  }
+
+  @if (form(); as f) {
+    @if (status(); as st) {
+      <form class="form-stack" (ngSubmit)="next()" novalidate>
+        <section class="card form-stack">
+          <h2>Banca e órgão</h2>
+
+          <div class="field">
+            <div class="label-row">
+              <label for="cf-board">Banca</label>
+              <span class="status" [attr.data-kind]="st.board.kind">{{ st.board.text }}</span>
+            </div>
+            <select id="cf-board" class="input" name="board" [ngModel]="f.boardChoice" (ngModelChange)="patch('boardChoice', $event)">
+              @for (b of boardOptions(); track b.id) {
+                <option [value]="b.id">{{ b.acronym }}{{ b.name !== b.acronym ? ' — ' + b.name : '' }}</option>
+              }
+              <option [value]="NEW">+ Cadastrar nova banca</option>
+            </select>
+          </div>
+          @if (f.boardChoice === NEW) {
+            <div class="grid-2 sub-fields">
+              <div class="field">
+                <label for="cf-board-name">Nome da banca</label>
+                <input id="cf-board-name" class="input" name="boardName" [ngModel]="f.boardName" (ngModelChange)="patch('boardName', $event)" />
+              </div>
+              <div class="field">
+                <label for="cf-board-acr">Sigla</label>
+                <input id="cf-board-acr" class="input" name="boardAcronym" [ngModel]="f.boardAcronym" (ngModelChange)="patch('boardAcronym', $event)" />
+              </div>
+            </div>
+          }
+
+          <div class="field">
+            <div class="label-row">
+              <label for="cf-agency">Órgão</label>
+              <span class="status" [attr.data-kind]="st.agency.kind">{{ st.agency.text }}</span>
+            </div>
+            <select id="cf-agency" class="input" name="agency" [ngModel]="f.agencyChoice" (ngModelChange)="patch('agencyChoice', $event)">
+              @for (a of agencyOptions(); track a.id) {
+                <option [value]="a.id">{{ a.acronym ?? a.name }}{{ a.acronym && a.name !== a.acronym ? ' — ' + a.name : '' }}</option>
+              }
+              <option [value]="NEW">+ Cadastrar novo órgão</option>
+            </select>
+          </div>
+          @if (f.agencyChoice === NEW) {
+            <div class="grid-2 sub-fields">
+              <div class="field">
+                <label for="cf-agency-name">Nome do órgão</label>
+                <input id="cf-agency-name" class="input" name="agencyName" [ngModel]="f.agencyName" (ngModelChange)="patch('agencyName', $event)" />
+              </div>
+              <div class="field">
+                <label for="cf-agency-acr">Sigla</label>
+                <input id="cf-agency-acr" class="input" name="agencyAcronym" [ngModel]="f.agencyAcronym" (ngModelChange)="patch('agencyAcronym', $event)" />
+              </div>
+            </div>
+            <fieldset class="field sub-fields">
+              <legend class="label-row"><span class="field-title">Esfera do órgão</span><span class="status" [attr.data-kind]="st.sphere.kind">{{ st.sphere.text }}</span></legend>
+              <div class="choices">
+                @for (s of spheres; track s) {
+                  <label>
+                    <input type="radio" name="sphere" [value]="s" [checked]="f.agencySphere === s" (change)="patch('agencySphere', s)" />
+                    {{ sphereLabel[s] }}
+                  </label>
+                }
+              </div>
+            </fieldset>
+          }
+        </section>
+
+        <section class="card form-stack">
+          <h2>Concurso e prova</h2>
+
+          <div class="field">
+            <div class="label-row">
+              <label for="cf-contest">Concurso</label>
+              <span class="status" [attr.data-kind]="st.contest.kind">{{ st.contest.text }}</span>
+            </div>
+            <input id="cf-contest" class="input" name="contest" [ngModel]="f.contestName" (ngModelChange)="patch('contestName', $event)" />
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <div class="label-row">
+                <label for="cf-year">Ano</label>
+                <span class="status" [attr.data-kind]="st.year.kind">{{ st.year.text }}</span>
+              </div>
+              <input id="cf-year" class="input" type="number" inputmode="numeric" min="1950" max="2100" name="year" [ngModel]="f.year" (ngModelChange)="patch('year', numberOrNull($event))" />
+            </div>
+            <div class="field">
+              <div class="label-row">
+                <label for="cf-date">Data da prova</label>
+                <span class="status" [attr.data-kind]="st.date.kind">{{ st.date.text }}</span>
+              </div>
+              <input id="cf-date" class="input" type="date" name="date" [ngModel]="f.date" (ngModelChange)="patch('date', $event ?? '')" />
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="label-row">
+              <label for="cf-position">Cargo</label>
+              <span class="status" [attr.data-kind]="st.position.kind">{{ st.position.text }}</span>
+            </div>
+            <input id="cf-position" class="input" name="position" [ngModel]="f.positionName" (ngModelChange)="patch('positionName', $event)" />
+          </div>
+          <div class="field">
+            <label for="cf-specialty">Ênfase / especialidade (opcional)</label>
+            <input id="cf-specialty" class="input" name="specialty" [ngModel]="f.specialty" (ngModelChange)="patch('specialty', $event)" />
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <div class="label-row">
+                <label for="cf-code">Número da prova</label>
+                <span class="status" [attr.data-kind]="st.code.kind">{{ st.code.text }}</span>
+              </div>
+              <input id="cf-code" class="input" name="code" [ngModel]="f.code" (ngModelChange)="patch('code', $event)" />
+            </div>
+            <div class="field">
+              <label for="cf-duration">Duração em minutos (opcional)</label>
+              <input id="cf-duration" class="input" type="number" inputmode="numeric" min="1" name="duration" [ngModel]="f.durationMin" (ngModelChange)="patch('durationMin', numberOrNull($event))" />
+            </div>
+          </div>
+        </section>
+
+        <section class="card form-stack">
+          <h2>Formato</h2>
+
+          <fieldset class="field">
+            <legend class="label-row"><span class="field-title">Tipo de questão</span><span class="status" [attr.data-kind]="st.type.kind">{{ st.type.text }}</span></legend>
+            <div class="choices">
+              <label>
+                <input type="radio" name="qtype" value="MULTIPLE_CHOICE" [checked]="f.questionType === 'MULTIPLE_CHOICE'" (change)="patch('questionType', 'MULTIPLE_CHOICE')" />
+                Múltipla escolha
+              </label>
+              <label>
+                <input type="radio" name="qtype" value="TRUE_FALSE" [checked]="f.questionType === 'TRUE_FALSE'" (change)="patch('questionType', 'TRUE_FALSE')" />
+                Certo ou errado
+              </label>
+            </div>
+          </fieldset>
+
+          <fieldset class="field">
+            <legend class="label-row"><span class="field-title">Gabarito</span><span class="status" [attr.data-kind]="st.answerKey.kind">{{ st.answerKey.text }}</span></legend>
+            <div class="choices">
+              <label>
+                <input type="radio" name="akey" value="PRELIMINARY" [checked]="f.answerKeyStatus === 'PRELIMINARY'" (change)="patch('answerKeyStatus', 'PRELIMINARY')" />
+                Preliminar
+              </label>
+              <label>
+                <input type="radio" name="akey" value="FINAL" [checked]="f.answerKeyStatus === 'FINAL'" (change)="patch('answerKeyStatus', 'FINAL')" />
+                Definitivo
+              </label>
+            </div>
+            <p class="hint">O definitivo sai depois dos recursos e pode mudar respostas ou anular questões.</p>
+          </fieldset>
+
+          @if (exam(); as ex) {
+            @if (ex.variants.length) {
+              <div class="field">
+                <div class="label-row">
+                  <span class="field-title">Versões (língua estrangeira)</span>
+                  <span class="status" data-kind="ok">{{ ex.deduced.includes('versoes') ? 'Deduzidas das questões' : 'Do arquivo' }}</span>
+                </div>
+                <p class="value">{{ ex.variants.join(', ') }}</p>
+              </div>
+            }
+          }
+        </section>
+
+        @if (errors().length > 0) {
+          <div class="alert alert-danger" role="alert">
+            <strong>Corrija antes de continuar:</strong>
+            <ul class="error-list">
+              @for (e of errors(); track $index) {
+                <li>{{ e }}</li>
+              }
+            </ul>
+          </div>
+        }
+
+        <div class="nav-bar">
+          <a class="btn btn-ghost" routerLink="/importar">Voltar</a>
+          <button type="submit" class="btn btn-primary" [disabled]="checking()">
+            {{ checking() ? 'Conferindo...' : 'Continuar' }}
+          </button>
+        </div>
+      </form>
+    }
+  }
+</div>

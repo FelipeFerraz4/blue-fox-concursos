@@ -1,0 +1,60 @@
+import type { ImportPreview } from '../../../shared/model/types/import.model';
+
+/** Prévia válida do CBMPE (banca e órgão novos), usada nos testes das três etapas */
+export function validPreview(overrides: Partial<ImportPreview['exam']> = {}): ImportPreview {
+  return {
+    valid: true,
+    errors: [],
+    warnings: ['Banca nova será cadastrada: AOCP (Instituto AOCP).'],
+    exam: {
+      matchedExamId: null,
+      boardName: 'AOCP',
+      agencyName: 'CBMPE',
+      contestName: 'Concurso CBMPE 2023',
+      year: 2023,
+      positionName: '2º Tenente',
+      specialty: null,
+      code: '01',
+      date: null,
+      questionType: 'MULTIPLE_CHOICE',
+      answerKeyStatus: 'FINAL',
+      variants: ['Inglês', 'Espanhol'],
+      board: { id: null, name: 'Instituto AOCP', acronym: 'AOCP' },
+      agency: { id: null, name: 'Corpo de Bombeiros Militar de Pernambuco', acronym: 'CBMPE', sphere: 'STATE' },
+      sphereInformed: true,
+      durationMin: 300,
+      deduced: ['versoes'],
+      willCreate: { board: true, agency: true, contest: true, position: true, exam: true },
+      ...overrides,
+    },
+    isAnswerKeyUpdate: false,
+    answerKeyDiffs: [],
+    topics: [{ path: 'Língua Portuguesa > Semântica', matchedTopicId: null, isNew: true }],
+    questions: [
+      {
+        number: 1,
+        variant: null,
+        statementPreview: 'Enunciado 1',
+        type: 'MULTIPLE_CHOICE',
+        answer: 'A',
+        annulled: false,
+        needsImage: false,
+        pdfPage: null,
+        confidence: 'alta',
+        notes: null,
+        duplicateQuestionId: null,
+        action: 'create',
+      },
+    ],
+    summary: {
+      total: 1,
+      newCount: 1,
+      linkedCount: 0,
+      updatedCount: 0,
+      unchangedCount: 0,
+      needsImageCount: 0,
+      lowConfidenceCount: 0,
+      newTopicsCount: 1,
+    },
+  };
+}

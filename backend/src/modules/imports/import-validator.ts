@@ -22,9 +22,9 @@ function variantListKey(value: unknown): string {
  * Junta uma ou mais partes JSON da mesma prova em um único payload `blue-fox-concursos/v1`.
  * Aceita partes divididas (ex.: questões 1–35 e 36–70) desde que tenham o mesmo `numeroProva` e `tipo`.
  */
-export function mergeImportParts(parts: unknown[]): { payload: ImportPayloadV1 | null; errors: string[] } {
+export function mergeImportParts(parts: unknown[]): { payload: ImportPayloadV1 | null; errors: string[]; deduced: string[] } {
   if (!Array.isArray(parts) || parts.length === 0) {
-    return { payload: null, errors: ['Envie pelo menos um arquivo JSON de prova.'] };
+    return { payload: null, errors: ['Envie pelo menos um arquivo JSON de prova.'], deduced: [] };
   }
 
   const errors: string[] = [];
@@ -94,15 +94,16 @@ export function mergeImportParts(parts: unknown[]): { payload: ImportPayloadV1 |
     base.questoes.push(...partCopy.questoes);
   }
 
+  let deduced: string[] = [];
   if (base) {
-    normalizeImportPayload(base);
+    deduced = normalizeImportPayload(base);
     // Mesmo número: as versões na ordem de prova.versoes (a comum, sem versão, não repete número)
     const order = Array.isArray(base.prova?.versoes) ? base.prova.versoes.map((v) => (typeof v === 'string' ? v.trim() : '')) : [];
     const rank = (q: ImportQuestionV1 | undefined): number => order.indexOf(questionVariant(q ?? {}));
     base.questoes.sort((a, b) => (a?.numero ?? 0) - (b?.numero ?? 0) || rank(a) - rank(b));
   }
 
-  return { payload: base, errors };
+  return { payload: base, errors, deduced };
 }
 
 /**
@@ -113,20 +114,24 @@ export function mergeImportParts(parts: unknown[]): { payload: ImportPayloadV1 |
  * - `prova.versoes` ausente → os `versao` das questões, na ordem em que aparecem;
  * - `anulada` ausente → false; `gabarito` ausente → null; em certo/errado, `alternativas` ausente → null;
  * - tema escrito só como texto vira `{ caminho }`; sem nenhum `principal: true`, o primeiro é o principal.
+ * Devolve os campos da prova que foram deduzidos (`tipo`, `ano`, `versoes`), para a conferência mostrar.
  */
-export function normalizeImportPayload(payload: ImportPayloadV1): void {
-  if (!isRecord(payload)) return;
+export function normalizeImportPayload(payload: ImportPayloadV1): string[] {
+  const deduced: string[] = [];
+  if (!isRecord(payload)) return deduced;
   if (payload.formato == null) payload.formato = 'blue-fox-concursos/v1';
   const prova = payload.prova;
-  if (!isRecord(prova)) return;
+  if (!isRecord(prova)) return deduced;
   const questoes: ImportQuestionV1[] = Array.isArray(payload.questoes) ? payload.questoes.filter(isRecord) : [];
 
   if (prova.tipo == null) {
     const withoutOptions = questoes.length > 0 && questoes.every((q) => q.alternativas == null);
     prova.tipo = withoutOptions ? 'CERTO_ERRADO' : 'MULTIPLA_ESCOLHA';
+    deduced.push('tipo');
   }
   if (prova.ano == null && typeof prova.data === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(prova.data)) {
     prova.ano = Number(prova.data.slice(0, 4));
+    deduced.push('ano');
   }
   if (prova.versoes == null) {
     const found: string[] = [];
@@ -134,7 +139,10 @@ export function normalizeImportPayload(payload: ImportPayloadV1): void {
       const variant = typeof q.versao === 'string' ? q.versao.trim() : '';
       if (variant && !found.includes(variant)) found.push(variant);
     }
-    if (found.length > 0) prova.versoes = found;
+    if (found.length > 0) {
+      prova.versoes = found;
+      deduced.push('versoes');
+    }
   }
 
   for (const q of questoes) {
@@ -152,6 +160,7 @@ export function normalizeImportPayload(payload: ImportPayloadV1): void {
       if (items.length > 0 && !items.some((t) => t.principal === true)) items[0].principal = true;
     }
   }
+  return deduced;
 }
 
 /**

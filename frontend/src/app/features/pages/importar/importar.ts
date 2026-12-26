@@ -1,32 +1,26 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { AuthService } from '../../../core/services/auth/auth.service';
-import { KeycloakRole } from '../../../core/services/auth/roles.constants';
+import { ImportWizardStore, type LoadedJsonFile } from '../../../core/services/imports/import-wizard.store';
 import { ImportsService } from '../../../core/services/imports/imports.service';
 import type { ImportPreview } from '../../../shared/model/types/import.model';
+import { ImportSteps } from './import-steps/import-steps';
 
-interface LoadedJsonFile {
-  name: string;
-  data: unknown;
-}
-
+/** Etapa 1 da importação: enviar o arquivo. A conferência e a revisão ficam nas páginas seguintes. */
 @Component({
   selector: 'app-importar-page',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, ImportSteps],
   templateUrl: './importar.html',
   styleUrl: './importar.css',
 })
 export class ImportarPage {
   private readonly imports = inject(ImportsService);
-  private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  protected readonly wizard = inject(ImportWizardStore);
 
-  protected readonly files = signal<LoadedJsonFile[]>([]);
-  protected readonly pastedJson = signal('');
-  protected readonly preview = signal<ImportPreview | null>(null);
+  /** Prévia inválida (os erros ficam nesta etapa; a válida segue para a conferência) */
+  protected readonly invalidPreview = signal<ImportPreview | null>(null);
   protected readonly validating = signal(false);
-  protected readonly submitting = signal(false);
   protected readonly copying = signal(false);
   protected readonly feedback = signal<string | null>(null);
   protected readonly error = signal<string | null>(null);
@@ -52,8 +46,8 @@ export class ImportarPage {
     if (!selected.length) return;
 
     this.error.set(null);
-    this.preview.set(null);
-    const loaded: LoadedJsonFile[] = [...this.files()];
+    this.invalidPreview.set(null);
+    const loaded: LoadedJsonFile[] = [...this.wizard.files()];
     for (const file of selected) {
       try {
         const text = await file.text();
@@ -64,28 +58,36 @@ export class ImportarPage {
         return;
       }
     }
-    this.files.set(loaded);
+    this.wizard.files.set(loaded);
+    this.wizard.invalidate();
     input.value = '';
   }
 
   protected removeFile(index: number): void {
-    this.files.update((list) => list.filter((_, i) => i !== index));
-    this.preview.set(null);
+    this.wizard.files.update((list) => list.filter((_, i) => i !== index));
+    this.wizard.invalidate();
+    this.invalidPreview.set(null);
+  }
+
+  protected onPaste(value: string): void {
+    this.wizard.pastedJson.set(value);
+    this.wizard.invalidate();
+    this.invalidPreview.set(null);
   }
 
   protected clearAll(): void {
-    this.files.set([]);
-    this.pastedJson.set('');
-    this.preview.set(null);
+    this.wizard.reset();
+    this.invalidPreview.set(null);
     this.error.set(null);
     this.feedback.set(null);
   }
 
   private collectParts(): unknown[] | null {
-    if (this.files().length > 0) {
-      return this.files().map((f) => f.data);
+    const files = this.wizard.files();
+    if (files.length > 0) {
+      return files.map((f) => f.data);
     }
-    const raw = this.pastedJson().trim();
+    const raw = this.wizard.pastedJson().trim();
     if (!raw) {
       this.error.set('Envie um ou mais arquivos .json ou cole o JSON gerado pela IA.');
       return null;
@@ -98,39 +100,26 @@ export class ImportarPage {
     }
   }
 
-  protected async runPreview(): Promise<void> {
+  protected async next(): Promise<void> {
     this.error.set(null);
     this.feedback.set(null);
+    this.invalidPreview.set(null);
     const parts = this.collectParts();
     if (!parts) return;
 
     this.validating.set(true);
     try {
       const res = await this.imports.preview(parts);
-      this.preview.set(res);
+      if (!res.valid || !res.exam) {
+        this.invalidPreview.set(res);
+        return;
+      }
+      this.wizard.startConference(parts, res);
+      await this.router.navigate(['/importar/conferir']);
     } catch {
       this.error.set('Não foi possível validar o arquivo no servidor.');
     } finally {
       this.validating.set(false);
-    }
-  }
-
-  protected async confirmImport(): Promise<void> {
-    const parts = this.collectParts();
-    if (!parts) return;
-
-    this.submitting.set(true);
-    this.error.set(null);
-    try {
-      const batch = await this.imports.createImport(parts);
-      const isAdmin = this.auth.hasAnyRole([KeycloakRole.QUIZ_ADMIN]);
-      await this.router.navigate([isAdmin ? '/admin/lotes' : '/importacoes'], {
-        queryParams: { lote: batch.id },
-      });
-    } catch {
-      this.error.set('Erro ao gravar o lote de importação.');
-    } finally {
-      this.submitting.set(false);
     }
   }
 }

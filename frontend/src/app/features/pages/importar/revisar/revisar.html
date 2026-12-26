@@ -1,0 +1,166 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h1>Revisar e importar</h1>
+      <p class="lead">Confira o resumo. Para mudar algum dado, volte para a etapa anterior.</p>
+    </div>
+  </header>
+
+  <app-import-steps [current]="3" />
+
+  @if (error()) {
+    <div class="alert alert-danger" role="alert">{{ error() }}</div>
+  }
+
+  @if (preview(); as p) {
+    @if (p.exam; as ex) {
+      <section class="card">
+        <h2>Prova</h2>
+        <dl class="data-list">
+          <div>
+            <dt>Banca</dt>
+            <dd>
+              {{ ex.board.acronym }}@if (ex.board.name !== ex.board.acronym) { · {{ ex.board.name }} }
+              @if (ex.willCreate.board) { <span class="badge badge-brand">nova</span> }
+            </dd>
+          </div>
+          <div>
+            <dt>Órgão</dt>
+            <dd>
+              {{ ex.agency.acronym }}@if (ex.agency.name !== ex.agency.acronym) { · {{ ex.agency.name }} }
+              · {{ sphereLabel[ex.agency.sphere] }}
+              @if (ex.willCreate.agency) { <span class="badge badge-brand">novo</span> }
+            </dd>
+          </div>
+          <div>
+            <dt>Concurso</dt>
+            <dd>
+              {{ ex.contestName }} ({{ ex.year }})
+              @if (ex.willCreate.contest) { <span class="badge badge-brand">novo</span> }
+            </dd>
+          </div>
+          <div>
+            <dt>Cargo</dt>
+            <dd>
+              {{ ex.positionName }}@if (ex.specialty) { · {{ ex.specialty }} }
+              @if (ex.willCreate.position) { <span class="badge badge-brand">novo</span> }
+            </dd>
+          </div>
+          <div>
+            <dt>Prova</dt>
+            <dd>
+              Nº {{ ex.code }} · {{ formatDate(ex.date) }}@if (ex.durationMin) { · {{ ex.durationMin }} min }
+              @if (ex.willCreate.exam) {
+                <span class="badge badge-brand">nova</span>
+              } @else {
+                <span class="badge badge-success">já cadastrada</span>
+              }
+            </dd>
+          </div>
+          <div>
+            <dt>Formato</dt>
+            <dd>
+              {{ ex.questionType === 'TRUE_FALSE' ? 'Certo ou errado' : 'Múltipla escolha' }} ·
+              <span class="badge" [class.badge-warning]="ex.answerKeyStatus === 'PRELIMINARY'" [class.badge-success]="ex.answerKeyStatus === 'FINAL'">
+                Gabarito {{ ex.answerKeyStatus === 'FINAL' ? 'definitivo' : 'preliminar' }}
+              </span>
+            </dd>
+          </div>
+          @if (ex.variants.length) {
+            <div>
+              <dt>Versões</dt>
+              <dd>{{ ex.variants.join(', ') }}</dd>
+            </div>
+          }
+        </dl>
+      </section>
+    }
+
+    @if (p.warnings.length > 0) {
+      <div class="alert alert-warning">
+        <strong>Avisos ({{ p.warnings.length }}):</strong>
+        <ul class="warn-list">
+          @for (w of p.warnings; track $index) {
+            <li>{{ w }}</li>
+          }
+        </ul>
+      </div>
+    }
+
+    <section class="card summary-grid">
+      <div><strong>{{ p.summary.total }}</strong><span>Questões no arquivo</span></div>
+      <div><strong>{{ p.summary.newCount }}</strong><span>Novas</span></div>
+      <div><strong>{{ p.summary.linkedCount }}</strong><span>Duplicatas vinculadas</span></div>
+      <div><strong>{{ p.summary.updatedCount }}</strong><span>Gabaritos alterados</span></div>
+      <div><strong>{{ p.summary.needsImageCount }}</strong><span>Com imagem pendente</span></div>
+      <div><strong>{{ p.summary.newTopicsCount }}</strong><span>Temas novos</span></div>
+    </section>
+
+    @if (p.isAnswerKeyUpdate) {
+      <section class="card">
+        <h2>Diferenças do gabarito definitivo ({{ p.answerKeyDiffs.length }})</h2>
+        @if (p.answerKeyDiffs.length === 0) {
+          <p class="muted">Nenhuma resposta ou anulação mudou em relação ao preliminar.</p>
+        } @else {
+          <ul class="diff-list">
+            @for (d of p.answerKeyDiffs; track d.questionId) {
+              <li>
+                <strong>Questão {{ d.number }}@if (d.variant) { ({{ d.variant }}) }:</strong>
+                {{ d.previousAnnulled ? 'Anulada' : (d.previousAnswer ?? '—') }}
+                →
+                <strong>{{ d.newAnnulled ? 'Anulada' : (d.newAnswer ?? '—') }}</strong>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    }
+
+    @if (newTopics().length > 0) {
+      <section class="card">
+        <h2>Temas novos que serão criados ({{ newTopics().length }})</h2>
+        <ul class="topic-list">
+          @for (t of newTopics(); track t.path) {
+            <li>{{ t.path }}</li>
+          }
+        </ul>
+      </section>
+    }
+
+    <section class="card">
+      <h2>Prévia das questões</h2>
+      <ul class="q-preview-list">
+        @for (q of p.questions; track q.number + '|' + (q.variant ?? '')) {
+          <li>
+            <div class="q-head">
+              <strong>#{{ q.number }}@if (q.variant) { ({{ q.variant }}) }</strong>
+              <span class="badge" [class.badge-success]="q.action === 'create'" [class.badge-brand]="q.action === 'link'" [class.badge-warning]="q.action === 'update'">
+                @switch (q.action) {
+                  @case ('create') { Nova }
+                  @case ('link') { Vincular existente }
+                  @case ('update') { Atualizar gabarito }
+                  @case ('unchanged') { Sem alteração }
+                }
+              </span>
+              <span class="badge badge-brand">Gab: {{ q.annulled ? 'Anulada' : (q.answer ?? '—') }}</span>
+              @if (q.needsImage) {
+                <span class="badge badge-warning">Imagem pág. {{ q.pdfPage ?? '?' }}</span>
+              }
+              @if (q.confidence === 'baixa') {
+                <span class="badge badge-danger">Confiança baixa</span>
+              }
+            </div>
+            <p class="muted small">{{ q.statementPreview }}</p>
+          </li>
+        }
+      </ul>
+    </section>
+
+    <div class="nav-bar">
+      <a class="btn btn-ghost" routerLink="/importar/conferir">Voltar e editar</a>
+      <button type="button" class="btn btn-primary" [disabled]="submitting()" (click)="confirm()">
+        {{ submitting() ? 'Importando...' : 'Confirmar importação' }}
+      </button>
+    </div>
+  }
+</div>
